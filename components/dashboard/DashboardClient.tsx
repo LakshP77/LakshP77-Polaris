@@ -9,13 +9,16 @@ import { WorkflowSteps } from "@/components/dashboard/WorkflowSteps";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { OpportunityList } from "@/components/opportunities/OpportunityList";
+import { getMatchedOpportunities } from "@/services/opportunities/matchingService";
+import { getOpportunities } from "@/services/opportunities/opportunityService";
 import type { Opportunity } from "@/types/opportunity";
+import type { CareerProfile } from "@/types/profile";
 
 type DashboardClientProps = {
-  opportunities: Opportunity[];
+  profile: CareerProfile;
 };
 
-export function DashboardClient({ opportunities }: DashboardClientProps) {
+export function DashboardClient({ profile }: DashboardClientProps) {
   const [resumeUploaded, setResumeUploaded] = useState(false);
   const [resumeName, setResumeName] = useState("No resume uploaded");
   const [profileStatus, setProfileStatus] = useState(
@@ -23,6 +26,16 @@ export function DashboardClient({ opportunities }: DashboardClientProps) {
   );
   const [jobs, setJobs] = useState<Opportunity[]>([]);
   const [savedJobs, setSavedJobs] = useState<number>(0);
+
+  function discoverOpportunities() {
+    const opportunities = getOpportunities();
+    const matchedOpportunities = getMatchedOpportunities(
+      profile,
+      opportunities,
+    );
+
+    setJobs(matchedOpportunities);
+  }
 
   function handleResumeUpload(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -32,7 +45,7 @@ export function DashboardClient({ opportunities }: DashboardClientProps) {
     setResumeUploaded(true);
     setResumeName(file.name);
     setProfileStatus("Career profile generated");
-    setJobs(opportunities);
+    discoverOpportunities();
   }
 
   function handleSaveJob() {
@@ -46,7 +59,10 @@ export function DashboardClient({ opportunities }: DashboardClientProps) {
         title="Command Center"
         description="Upload your master resume and let Polaris discover opportunities automatically."
         action={
-          <button className="rounded-xl bg-white px-5 py-3 font-semibold text-black">
+          <button
+            onClick={discoverOpportunities}
+            className="rounded-xl bg-white px-5 py-3 font-semibold text-black"
+          >
             Run Job Search
           </button>
         }

@@ -1,6 +1,6 @@
 import { DashboardClient } from "@/components/dashboard/DashboardClient";
-import { getOpportunities } from "@/services/opportunities/opportunityService";
+import { getProfile } from "@/services/profile/profileService";
 
 export default function Dashboard() {
-  return <DashboardClient opportunities={getOpportunities()} />;
+  return <DashboardClient profile={getProfile()} />;
 }
