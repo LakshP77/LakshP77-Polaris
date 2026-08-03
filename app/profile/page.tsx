@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 import { AppShell } from "@/components/layout/AppShell";
@@ -30,18 +32,26 @@ export default function ProfilePage() {
           }
         />
 
-        <section className="mt-10 grid gap-6 lg:grid-cols-2">
-          <ProfileOverview profile={profile} />
-          <TargetRoles roles={profile.targetRoles} />
-        </section>
+        {!profile ? (
+          <div className="mt-10 rounded-2xl border border-dashed border-white/10 p-10 text-center text-gray-400">
+            Upload a resume to build your Career Knowledge Base.
+          </div>
+        ) : (
+          <>
+            <section className="mt-10 grid gap-6 lg:grid-cols-2">
+              <ProfileOverview profile={profile} />
+              <TargetRoles roles={profile.targetRoles} />
+            </section>
 
-        <section className="mt-6 grid gap-6 lg:grid-cols-2">
-          <SkillsSection title="Skills" items={profile.skills} />
-          <SkillsSection title="Interests" items={profile.interests} />
-        </section>
+            <section className="mt-6 grid gap-6 lg:grid-cols-2">
+              <SkillsSection title="Skills" items={profile.skills} />
+              <SkillsSection title="Interests" items={profile.interests} />
+            </section>
 
-        <ExperienceList experiences={profile.experiences} />
-        <ProjectGrid projects={profile.projects} />
+            <ExperienceList experiences={profile.experiences} />
+            <ProjectGrid projects={profile.projects} />
+          </>
+        )}
       </div>
     </AppShell>
   );

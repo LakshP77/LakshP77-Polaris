@@ -1,6 +1,15 @@
-import { mockCareerProfile } from "@/data/mockProfile";
 import type { CareerProfile } from "@/types/profile";
 
-export function getProfile(): CareerProfile {
-  return mockCareerProfile;
+let currentProfile: CareerProfile | undefined;
+
+export function getProfile(): CareerProfile | undefined {
+  return currentProfile;
+}
+
+export function setProfile(profile: CareerProfile): void {
+  currentProfile = profile;
+}
+
+export function hasProfile(): boolean {
+  return currentProfile !== undefined;
 }

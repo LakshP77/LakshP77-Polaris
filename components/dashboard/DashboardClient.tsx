@@ -11,14 +11,12 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { OpportunityList } from "@/components/opportunities/OpportunityList";
 import { getMatchedOpportunities } from "@/services/opportunities/matchingService";
 import { getOpportunities } from "@/services/opportunities/opportunityService";
+import { buildCareerProfile } from "@/services/profile/careerProfileBuilder";
+import { getProfile, setProfile } from "@/services/profile/profileService";
+import { parseResume } from "@/services/profile/resumeParserService";
 import type { Opportunity } from "@/types/opportunity";
-import type { CareerProfile } from "@/types/profile";
 
-type DashboardClientProps = {
-  profile: CareerProfile;
-};
-
-export function DashboardClient({ profile }: DashboardClientProps) {
+export function DashboardClient() {
   const [resumeUploaded, setResumeUploaded] = useState(false);
   const [resumeName, setResumeName] = useState("No resume uploaded");
   const [profileStatus, setProfileStatus] = useState(
@@ -28,6 +26,10 @@ export function DashboardClient({ profile }: DashboardClientProps) {
   const [savedJobs, setSavedJobs] = useState<number>(0);
 
   function discoverOpportunities() {
+    const profile = getProfile();
+
+    if (!profile) return;
+
     const opportunities = getOpportunities();
     const matchedOpportunities = getMatchedOpportunities(
       profile,
@@ -37,11 +39,17 @@ export function DashboardClient({ profile }: DashboardClientProps) {
     setJobs(matchedOpportunities);
   }
 
-  function handleResumeUpload(event: React.ChangeEvent<HTMLInputElement>) {
+  async function handleResumeUpload(
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) {
     const file = event.target.files?.[0];
 
     if (!file) return;
 
+    const rawResumeText = await parseResume(file);
+    const profile = buildCareerProfile(rawResumeText);
+
+    setProfile(profile);
     setResumeUploaded(true);
     setResumeName(file.name);
     setProfileStatus("Career profile generated");
