@@ -3,7 +3,15 @@ export type Opportunity = {
   company: string;
   type: string;
   location: string;
-  match: number;
-  reason: string;
   link: string;
+  requiredSkills: string[];
+  preferredSkills: string[];
+  targetRoles: string[];
+  interests: string[];
+};
+
+export type MatchedOpportunity = Opportunity & {
+  matchScore: number;
+  matchReasons: string[];
+  missingSkills: string[];
 };

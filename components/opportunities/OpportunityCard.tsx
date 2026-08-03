@@ -1,7 +1,7 @@
-import type { Opportunity } from "@/types/opportunity";
+import type { MatchedOpportunity } from "@/types/opportunity";
 
 type OpportunityCardProps = {
-  opportunity: Opportunity;
+  opportunity: MatchedOpportunity;
   onSave?: () => void;
 };
 
@@ -26,13 +26,13 @@ export function OpportunityCard({
           </p>
 
           <p className="mt-3 max-w-2xl text-sm text-gray-300">
-            {opportunity.reason}
+            {opportunity.matchReasons.join(" · ")}
           </p>
         </div>
 
         <div className="flex flex-col gap-3 lg:items-end">
           <p className="text-2xl font-bold text-green-400">
-            {opportunity.match}% Match
+            {opportunity.matchScore}% Match
           </p>
 
           <div className="flex flex-wrap gap-2">

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { OpportunityCard } from "@/components/opportunities/OpportunityCard";
+import { OpportunityDetailClient } from "@/components/opportunities/OpportunityDetailClient";
 import {
   getOpportunities,
   getOpportunityById,
@@ -34,7 +34,7 @@ export default async function OpportunityDetailPage(
       />
 
       <div className="mt-6">
-        <OpportunityCard opportunity={opportunity} />
+        <OpportunityDetailClient id={id} />
       </div>
     </AppShell>
   );

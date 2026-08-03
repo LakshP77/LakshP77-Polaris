@@ -14,7 +14,7 @@ import { getOpportunities } from "@/services/opportunities/opportunityService";
 import { buildCareerProfile } from "@/services/profile/careerProfileBuilder";
 import { getProfile, setProfile } from "@/services/profile/profileService";
 import { parseResume } from "@/services/profile/resumeParserService";
-import type { Opportunity } from "@/types/opportunity";
+import type { MatchedOpportunity } from "@/types/opportunity";
 
 export function DashboardClient() {
   const [resumeUploaded, setResumeUploaded] = useState(false);
@@ -22,7 +22,7 @@ export function DashboardClient() {
   const [profileStatus, setProfileStatus] = useState(
     "Waiting for resume upload",
   );
-  const [jobs, setJobs] = useState<Opportunity[]>([]);
+  const [jobs, setJobs] = useState<MatchedOpportunity[]>([]);
   const [savedJobs, setSavedJobs] = useState<number>(0);
 
   function discoverOpportunities() {

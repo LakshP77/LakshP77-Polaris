@@ -1,10 +1,17 @@
+"use client";
+
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { OpportunityList } from "@/components/opportunities/OpportunityList";
+import { getMatchedOpportunities } from "@/services/opportunities/matchingService";
 import { getOpportunities } from "@/services/opportunities/opportunityService";
+import { getProfile } from "@/services/profile/profileService";
 
 export default function OpportunitiesPage() {
-  const opportunities = getOpportunities();
+  const profile = getProfile();
+  const opportunities = profile
+    ? getMatchedOpportunities(profile, getOpportunities())
+    : [];
 
   return (
     <AppShell activeItem="opportunities">
