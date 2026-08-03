@@ -46,14 +46,24 @@ export function DashboardClient() {
 
     if (!file) return;
 
-    const rawResumeText = await parseResume(file);
-    const profile = buildCareerProfile(rawResumeText);
-
-    setProfile(profile);
-    setResumeUploaded(true);
     setResumeName(file.name);
-    setProfileStatus("Career profile generated");
-    discoverOpportunities();
+    setProfileStatus("Extracting resume text");
+
+    try {
+      const rawResumeText = await parseResume(file);
+      const profile = buildCareerProfile(rawResumeText);
+
+      setProfile(profile);
+      setResumeUploaded(true);
+      setProfileStatus("Career profile generated");
+      discoverOpportunities();
+    } catch (error) {
+      setProfileStatus(
+        error instanceof Error
+          ? error.message
+          : "The resume could not be processed.",
+      );
+    }
   }
 
   function handleSaveJob() {
