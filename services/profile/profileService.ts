@@ -1,6 +1,8 @@
 import type { CareerProfile } from "@/types/profile";
 
 let currentProfile: CareerProfile | undefined;
+const PROFILE_STORAGE_KEY = "polaris.careerProfile";
+const profileListeners = new Set<() => void>();
 
 export type ProfileValidationErrors = Record<string, string>;
 
@@ -10,10 +12,104 @@ export function getProfile(): CareerProfile | undefined {
 
 export function setProfile(profile: CareerProfile): void {
   currentProfile = profile;
+
+  if (canUseStorage()) {
+    try {
+      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    } catch {
+      // Runtime state remains usable if storage is unavailable or full.
+    }
+  }
+
+  profileListeners.forEach((listener) => listener());
 }
 
 export function hasProfile(): boolean {
   return currentProfile !== undefined;
+}
+
+function canUseStorage(): boolean {
+  return typeof window !== "undefined";
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+function isExperience(value: unknown): boolean {
+  return isRecord(value)
+    && Number.isInteger(value.id)
+    && typeof value.title === "string"
+    && typeof value.organization === "string"
+    && typeof value.description === "string"
+    && isStringArray(value.skills);
+}
+
+function isProject(value: unknown): boolean {
+  return isRecord(value)
+    && Number.isInteger(value.id)
+    && typeof value.name === "string"
+    && typeof value.description === "string"
+    && isStringArray(value.skills);
+}
+
+function isCareerProfile(value: unknown): value is CareerProfile {
+  return isRecord(value)
+    && typeof value.name === "string"
+    && typeof value.education === "string"
+    && Number.isInteger(value.graduationYear)
+    && isStringArray(value.targetRoles)
+    && isStringArray(value.interests)
+    && isStringArray(value.skills)
+    && Array.isArray(value.experiences)
+    && value.experiences.every(isExperience)
+    && Array.isArray(value.projects)
+    && value.projects.every(isProject);
+}
+
+function removeCorruptedProfile(): void {
+  try {
+    window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+  } catch {
+    // Ignore browsers that deny access to local storage.
+  }
+}
+
+/** Restores the browser-local profile after a client component has mounted. */
+function restoreProfile(): CareerProfile | undefined {
+  if (currentProfile || !canUseStorage()) return currentProfile;
+
+  try {
+    const storedProfile = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!storedProfile) return undefined;
+
+    const parsedProfile: unknown = JSON.parse(storedProfile);
+    if (!isCareerProfile(parsedProfile)) {
+      removeCorruptedProfile();
+      return undefined;
+    }
+
+    currentProfile = parsedProfile;
+    return currentProfile;
+  } catch {
+    removeCorruptedProfile();
+    return undefined;
+  }
+}
+
+/** Subscribes React consumers and restores persisted state on client mount. */
+export function subscribeToProfile(listener: () => void): () => void {
+  profileListeners.add(listener);
+  const previousProfile = currentProfile;
+  restoreProfile();
+
+  if (currentProfile !== previousProfile) listener();
+
+  return () => profileListeners.delete(listener);
 }
 
 function hasBlankItem(items: string[]): boolean {

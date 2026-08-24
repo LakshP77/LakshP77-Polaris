@@ -11,6 +11,7 @@ import { ProfileEditor } from "@/components/profile/ProfileEditor";
 import { ProjectGrid } from "@/components/profile/ProjectGrid";
 import { SkillsSection } from "@/components/profile/SkillsSection";
 import { TargetRoles } from "@/components/profile/TargetRoles";
+import { useCareerProfile } from "@/components/profile/useCareerProfile";
 import { ROUTES } from "@/lib/routes";
 import { getProfile, normalizeProfile, setProfile, validateProfile } from "@/services/profile/profileService";
 import type { CareerProfile } from "@/types/profile";
@@ -20,10 +21,9 @@ function cloneProfile(profile: CareerProfile): CareerProfile {
 }
 
 export default function ProfilePage() {
-  const [, setProfileVersion] = useState(0);
   const [draft, setDraft] = useState<CareerProfile>();
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const profile = getProfile();
+  const profile = useCareerProfile();
 
   function beginEditing() {
     const storedProfile = getProfile();
@@ -47,7 +47,6 @@ export default function ProfilePage() {
     const committedProfile = cloneProfile(normalizedDraft);
     setProfile(committedProfile);
     setDraft(undefined);
-    setProfileVersion((version) => version + 1);
   }
 
   return (

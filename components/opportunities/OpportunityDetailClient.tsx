@@ -1,16 +1,16 @@
 "use client";
 
 import { OpportunityCard } from "@/components/opportunities/OpportunityCard";
+import { useCareerProfile } from "@/components/profile/useCareerProfile";
 import { getMatchedOpportunities } from "@/services/opportunities/matchingService";
 import { getOpportunityById } from "@/services/opportunities/opportunityService";
-import { getProfile } from "@/services/profile/profileService";
 
 type OpportunityDetailClientProps = {
   id: string;
 };
 
 export function OpportunityDetailClient({ id }: OpportunityDetailClientProps) {
-  const profile = getProfile();
+  const profile = useCareerProfile();
   const opportunity = getOpportunityById(id);
 
   if (!profile || !opportunity) return null;

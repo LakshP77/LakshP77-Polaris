@@ -6,6 +6,7 @@ import { DashboardStats } from "@/components/dashboard/DashboardStats";
 import { ProfileStatusCard } from "@/components/dashboard/ProfileStatusCard";
 import { ResumeUploadCard } from "@/components/dashboard/ResumeUploadCard";
 import { WorkflowSteps } from "@/components/dashboard/WorkflowSteps";
+import { useCareerProfile } from "@/components/profile/useCareerProfile";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { OpportunityList } from "@/components/opportunities/OpportunityList";
@@ -17,7 +18,8 @@ import { parseResume } from "@/services/profile/resumeParserService";
 import type { MatchedOpportunity } from "@/types/opportunity";
 
 export function DashboardClient() {
-  const [resumeUploaded, setResumeUploaded] = useState(false);
+  const profile = useCareerProfile();
+  const resumeUploaded = Boolean(profile);
   const [resumeName, setResumeName] = useState("No resume uploaded");
   const [profileStatus, setProfileStatus] = useState(
     "Waiting for resume upload",
@@ -54,7 +56,6 @@ export function DashboardClient() {
       const profile = buildCareerProfile(rawResumeText);
 
       setProfile(profile);
-      setResumeUploaded(true);
       setProfileStatus("Career profile generated");
       discoverOpportunities();
     } catch (error) {
@@ -93,7 +94,7 @@ export function DashboardClient() {
         <ProfileStatusCard
           resumeUploaded={resumeUploaded}
           resumeName={resumeName}
-          profileStatus={profileStatus}
+          profileStatus={profile && profileStatus === "Waiting for resume upload" ? "Career profile restored" : profileStatus}
         />
       </div>
 

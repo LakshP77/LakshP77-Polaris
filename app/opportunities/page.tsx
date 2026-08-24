@@ -3,12 +3,13 @@
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { OpportunityList } from "@/components/opportunities/OpportunityList";
+import { useCareerProfile } from "@/components/profile/useCareerProfile";
 import { getMatchedOpportunities } from "@/services/opportunities/matchingService";
 import { getOpportunities } from "@/services/opportunities/opportunityService";
-import { getProfile } from "@/services/profile/profileService";
 
 export default function OpportunitiesPage() {
-  const profile = getProfile();
+  const profile = useCareerProfile();
+
   const opportunities = profile
     ? getMatchedOpportunities(profile, getOpportunities())
     : [];
