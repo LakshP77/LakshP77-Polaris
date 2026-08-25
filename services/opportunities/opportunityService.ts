@@ -16,5 +16,10 @@ export function getOpportunityById(id: string): Opportunity | undefined {
 }
 
 export function getOpportunityId(opportunity: Opportunity): string {
-  return String(mockOpportunities.indexOf(opportunity) + 1);
+  const index = mockOpportunities.findIndex(
+    (candidate) =>
+      candidate.title === opportunity.title && candidate.company === opportunity.company,
+  );
+
+  return String(index + 1);
 }

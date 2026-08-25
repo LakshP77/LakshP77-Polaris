@@ -1,3 +1,7 @@
+import Link from "next/link";
+
+import { ROUTES } from "@/lib/routes";
+import { getOpportunityId } from "@/services/opportunities/opportunityService";
 import type { MatchedOpportunity } from "@/types/opportunity";
 
 type OpportunityCardProps = {
@@ -9,6 +13,8 @@ export function OpportunityCard({
   opportunity,
   onSave,
 }: OpportunityCardProps) {
+  const opportunityId = getOpportunityId(opportunity);
+
   return (
     <div className="rounded-2xl border border-white/10 bg-black/30 p-5">
       <div className="flex flex-col justify-between gap-4 lg:flex-row">
@@ -45,9 +51,9 @@ export function OpportunityCard({
               View
             </a>
 
-            <button className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold">
-              Tailor
-            </button>
+            <Link href={ROUTES.tailorOpportunity(opportunityId)} className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold">
+              Tailor Application
+            </Link>
 
             <button
               onClick={onSave}

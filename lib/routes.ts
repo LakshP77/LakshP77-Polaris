@@ -4,4 +4,5 @@ export const ROUTES = {
   profile: "/profile",
   opportunities: "/opportunities",
   opportunity: (id: string | number) => `/opportunities/${id}`,
+  tailorOpportunity: (id: string | number) => `/opportunities/${id}/tailor`,
 } as const;
