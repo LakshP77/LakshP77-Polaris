@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -19,29 +19,26 @@ export function TailoringStudio({ opportunity }: { opportunity: Opportunity }) {
   const [application, setApplication] = useState<TailoredApplication>();
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState<"resume" | "coverLetter">("resume");
+  const generationInFlight = useRef(false);
 
-  useEffect(() => {
-    if (!profile) return;
-    let cancelled = false;
+  async function generateApplication() {
+    if (!profile || generationInFlight.current) return;
 
-    Promise.resolve()
-      .then(() => {
-        if (!cancelled) setStatus("generating");
-        return generateTailoredApplication(profile, opportunity);
-      })
-      .then((generatedApplication) => {
-        if (cancelled) return;
-        setApplication(generatedApplication);
-        setStatus("generated");
-      })
-      .catch((generationError: unknown) => {
-        if (cancelled) return;
-        setError(generationError instanceof Error ? generationError.message : "The application could not be generated.");
-        setStatus("error");
-      });
+    generationInFlight.current = true;
+    setError("");
+    setStatus("generating");
 
-    return () => { cancelled = true; };
-  }, [opportunity, profile]);
+    try {
+      const generatedApplication = await generateTailoredApplication(profile, opportunity);
+      setApplication(generatedApplication);
+      setStatus("generated");
+    } catch (generationError) {
+      setError(generationError instanceof Error ? generationError.message : "The application could not be generated.");
+      setStatus("error");
+    } finally {
+      generationInFlight.current = false;
+    }
+  }
 
   return (
     <AppShell activeItem="opportunities">
@@ -59,9 +56,9 @@ export function TailoringStudio({ opportunity }: { opportunity: Opportunity }) {
         </div>
       ) : status !== "generated" || !application ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-white/5 p-10 text-center text-gray-400" role="status">
-          {status === "preparing" && "Preparing grounded career context…"}
-          {status === "generating" && "Generating deterministic application drafts…"}
-          {status === "error" && error}
+          {status === "preparing" && <><p>Ready to prepare grounded career context.</p><button type="button" onClick={generateApplication} className="mt-5 rounded-xl bg-white px-5 py-3 font-semibold text-black">Generate Application</button></>}
+          {status === "generating" && "Generating evidence-grounded application drafts…"}
+          {status === "error" && <><p>{error}</p><button type="button" onClick={generateApplication} className="mt-5 rounded-xl border border-white/20 px-5 py-3 font-semibold text-white">Retry Generation</button></>}
         </div>
       ) : (
         <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
