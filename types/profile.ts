@@ -14,6 +14,10 @@ export type Project = {
 };
 
 export type CareerProfile = {
+  resumeImport?: {
+    fileName: string;
+    importedAt: string;
+  };
   name: string;
   education: string;
   graduationYear: number;

@@ -6,39 +6,36 @@ import { DashboardStats } from "@/components/dashboard/DashboardStats";
 import { ProfileStatusCard } from "@/components/dashboard/ProfileStatusCard";
 import { ResumeUploadCard } from "@/components/dashboard/ResumeUploadCard";
 import { WorkflowSteps } from "@/components/dashboard/WorkflowSteps";
-import { useCareerProfile } from "@/components/profile/useCareerProfile";
+import { useCareerProfile, useProfileHydrated } from "@/components/profile/useCareerProfile";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { OpportunityList } from "@/components/opportunities/OpportunityList";
 import { getMatchedOpportunities } from "@/services/opportunities/matchingService";
 import { getOpportunities } from "@/services/opportunities/opportunityService";
 import { buildCareerProfile } from "@/services/profile/careerProfileBuilder";
-import { getProfile, setProfile } from "@/services/profile/profileService";
+import { setProfile } from "@/services/profile/profileService";
 import { parseResume } from "@/services/profile/resumeParserService";
-import type { MatchedOpportunity } from "@/types/opportunity";
 
 export function DashboardClient() {
   const profile = useCareerProfile();
+  const hydrated = useProfileHydrated();
   const resumeUploaded = Boolean(profile);
-  const [resumeName, setResumeName] = useState("No resume uploaded");
+  const resumeName = profile?.resumeImport?.fileName
+    ?? (profile ? "Saved career profile (source filename unavailable)" : "No resume imported");
   const [profileStatus, setProfileStatus] = useState(
     "Waiting for resume upload",
   );
-  const [jobs, setJobs] = useState<MatchedOpportunity[]>([]);
+  const [, setSearchRevision] = useState(0);
+  // Local matching is derived from persisted profile data, never upload/component state.
+  const jobs = profile ? getMatchedOpportunities(profile, getOpportunities()) : [];
+  const searchStatus = !hydrated ? "loading"
+    : !profile ? "not-searched"
+    : jobs.length === 0 ? "no-matches" : "ready";
   const [savedJobs, setSavedJobs] = useState<number>(0);
 
   function discoverOpportunities() {
-    const profile = getProfile();
-
     if (!profile) return;
-
-    const opportunities = getOpportunities();
-    const matchedOpportunities = getMatchedOpportunities(
-      profile,
-      opportunities,
-    );
-
-    setJobs(matchedOpportunities);
+    setSearchRevision((revision) => revision + 1);
   }
 
   async function handleResumeUpload(
@@ -48,16 +45,17 @@ export function DashboardClient() {
 
     if (!file) return;
 
-    setResumeName(file.name);
     setProfileStatus("Extracting resume text");
 
     try {
       const rawResumeText = await parseResume(file);
       const profile = buildCareerProfile(rawResumeText);
 
-      setProfile(profile);
+      setProfile({
+        ...profile,
+        resumeImport: { fileName: file.name, importedAt: new Date().toISOString() },
+      });
       setProfileStatus("Career profile generated");
-      discoverOpportunities();
     } catch (error) {
       setProfileStatus(
         error instanceof Error
@@ -80,6 +78,7 @@ export function DashboardClient() {
         action={
           <button
             onClick={discoverOpportunities}
+            disabled={!hydrated || !profile}
             className="rounded-xl bg-white px-5 py-3 font-semibold text-black"
           >
             Run Job Search
@@ -110,14 +109,16 @@ export function DashboardClient() {
             </p>
           </div>
 
-          <button className="rounded-xl border border-white/20 px-5 py-3 font-semibold">
+          <button onClick={discoverOpportunities} disabled={!hydrated || !profile} className="rounded-xl border border-white/20 px-5 py-3 font-semibold">
             Refresh
           </button>
         </div>
 
-        {!resumeUploaded ? (
-          <div className="mt-10 rounded-2xl border border-dashed border-white/10 p-10 text-center text-gray-400">
-            Upload a resume to begin job discovery.
+        {searchStatus !== "ready" ? (
+          <div role="status" aria-live="polite" className="mt-10 rounded-2xl border border-dashed border-white/10 p-10 text-center text-gray-400">
+            {searchStatus === "loading" ? "Loading saved career profile and recommendations…"
+              : searchStatus === "not-searched" ? "Not searched yet. Upload a resume to build a saved career profile and discover opportunities."
+              : "No matches found in the current opportunity catalog. Try refreshing or updating your career profile."}
           </div>
         ) : (
           <OpportunityList opportunities={jobs} onSave={handleSaveJob} />

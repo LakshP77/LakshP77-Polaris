@@ -1,16 +1,20 @@
 import type { CareerProfile } from "@/types/profile";
 
 let currentProfile: CareerProfile | undefined;
+let hydrated = false;
 const PROFILE_STORAGE_KEY = "polaris.careerProfile";
 const profileListeners = new Set<() => void>();
 
 export type ProfileValidationErrors = Record<string, string>;
 
 export function getProfile(): CareerProfile | undefined {
+  restoreProfile();
   return currentProfile;
 }
 
 export function setProfile(profile: CareerProfile): void {
+  // Read existing storage before any client write; initialization never persists defaults.
+  restoreProfile();
   currentProfile = profile;
 
   if (canUseStorage()) {
@@ -25,7 +29,11 @@ export function setProfile(profile: CareerProfile): void {
 }
 
 export function hasProfile(): boolean {
-  return currentProfile !== undefined;
+  return getProfile() !== undefined;
+}
+
+export function isProfileHydrated(): boolean {
+  return hydrated;
 }
 
 function canUseStorage(): boolean {
@@ -71,32 +79,24 @@ function isCareerProfile(value: unknown): value is CareerProfile {
     && value.projects.every(isProject);
 }
 
-function removeCorruptedProfile(): void {
-  try {
-    window.localStorage.removeItem(PROFILE_STORAGE_KEY);
-  } catch {
-    // Ignore browsers that deny access to local storage.
-  }
-}
-
 /** Restores the browser-local profile after a client component has mounted. */
 function restoreProfile(): CareerProfile | undefined {
-  if (currentProfile || !canUseStorage()) return currentProfile;
+  if (hydrated || !canUseStorage()) return currentProfile;
 
   try {
     const storedProfile = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+    hydrated = true;
     if (!storedProfile) return undefined;
 
     const parsedProfile: unknown = JSON.parse(storedProfile);
     if (!isCareerProfile(parsedProfile)) {
-      removeCorruptedProfile();
       return undefined;
     }
 
     currentProfile = parsedProfile;
     return currentProfile;
   } catch {
-    removeCorruptedProfile();
+    // Keep the original data intact, including unknown/older schemas.
     return undefined;
   }
 }
@@ -105,9 +105,12 @@ function restoreProfile(): CareerProfile | undefined {
 export function subscribeToProfile(listener: () => void): () => void {
   profileListeners.add(listener);
   const previousProfile = currentProfile;
+  const previouslyHydrated = hydrated;
   restoreProfile();
 
-  if (currentProfile !== previousProfile) listener();
+  if (currentProfile !== previousProfile || hydrated !== previouslyHydrated) {
+    profileListeners.forEach((subscriber) => subscriber());
+  }
 
   return () => profileListeners.delete(listener);
 }
