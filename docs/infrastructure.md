@@ -211,3 +211,24 @@ curl -fsS --max-time 6 -o /dev/null -w 'dashboard %{http_code}\n' http://127.0.0
 Ready replica polls returned 1, 1, then 2. All 32 requests over 8.15 seconds returned HTTP 200 with Command Center. The separate post-recovery request also returned 200. No failures were observed. Sampling cannot establish zero downtime or show which backend served each request.
 
 After scale-down the departing replacement briefly showed Error, then disappeared. The final check showed only the original pod Running, 1/1 Ready with zero restarts, one Ready endpoint and no probe pod. The existing forward returned HTTP 200 twice without a restart. Ports 3000 and 3001 and Ollama's loopback binding were left alone.
+
+## Milestone 5 — GitHub Actions CI
+
+**Unverified.** Local Linux checks passed. Verification requires a successful GitHub Actions run of `Polaris CI`. Record the run URL and tested commit when available.
+
+The repository had no existing workflow. The package scripts provide lint and build. The workflow uses Node 24 on ubuntu-latest, npm caching keyed by package-lock.json and read-only repository access. Pushes and pull requests trigger checks. Once the workflow is on the default branch, select Actions → Polaris CI → Run workflow to trigger it manually.
+
+### Local rehearsal
+
+Ubuntu WSL2 ran the workflow's shell commands against a clean archive of `7f7a7e8` plus the workflow file, with a fresh home directory, Node v24.24.0, npm 11.21.3, `CI=true` and `NEXT_TELEMETRY_DISABLED=1`. The tests use synthetic fixtures and mocked provider responses. No local secrets, private fixtures or Ollama service are required. Installation and the existing Google Fonts build step require network access.
+
+```sh
+npm ci
+node --test --test-isolation=none tests/*.test.mjs
+npm run lint
+./node_modules/.bin/next typegen
+./node_modules/.bin/tsc --noEmit
+npm run build
+```
+
+Installation added 365 packages. All 42 tests passed with zero skips. ESLint, route type generation and TypeScript passed. Next.js 16.2.4 generated all 15 pages. npm reported 19 vulnerabilities (1 low, 8 moderate, 8 high, 2 critical) and install-script warnings for sharp and unrs-resolver. These findings remain open. The local rehearsal did not exercise GitHub's checkout, Node setup or cache actions.
