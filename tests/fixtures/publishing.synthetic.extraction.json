@@ -1,0 +1,190 @@
+{
+  "name": {
+    "line": 1,
+    "text": "Morgan Vale"
+  },
+  "graduationYear": {
+    "line": 4,
+    "text": "2029"
+  },
+  "educationLines": [
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "skillLines": [
+    44,
+    45,
+    46
+  ],
+  "headingLines": [
+    2,
+    8,
+    21,
+    31,
+    43
+  ],
+  "contactLines": [],
+  "entries": [
+    {
+      "kind": "experience",
+      "title": {
+        "line": 11,
+        "text": "Catalog Assistant"
+      },
+      "organization": {
+        "line": 9,
+        "text": "Lantern Catalog Studio"
+      },
+      "dates": {
+        "line": 10,
+        "text": "Jan. 2025 – May 2025"
+      },
+      "location": {
+        "line": 12,
+        "text": "Brookfield, VT"
+      },
+      "headerLines": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "descriptionLines": [
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "kind": "experience",
+      "title": {
+        "line": 18,
+        "text": "Production Aide"
+      },
+      "organization": {
+        "line": 16,
+        "text": "Glasswing Press"
+      },
+      "dates": {
+        "line": 17,
+        "text": "Aug. 2024 – Dec. 2024"
+      },
+      "location": {
+        "line": 19,
+        "text": "Hartwell, ME"
+      },
+      "headerLines": [
+        16,
+        17,
+        18,
+        19
+      ],
+      "descriptionLines": [
+        20
+      ]
+    },
+    {
+      "kind": "project",
+      "title": {
+        "line": 22,
+        "text": "Stacklight"
+      },
+      "organization": null,
+      "dates": {
+        "line": 23,
+        "text": "2025 – Present"
+      },
+      "location": null,
+      "headerLines": [
+        22,
+        23
+      ],
+      "descriptionLines": [
+        24,
+        25,
+        26
+      ]
+    },
+    {
+      "kind": "project",
+      "title": {
+        "line": 27,
+        "text": "Thread Atlas"
+      },
+      "organization": null,
+      "dates": {
+        "line": 28,
+        "text": "Mar. 2025"
+      },
+      "location": null,
+      "headerLines": [
+        27,
+        28
+      ],
+      "descriptionLines": [
+        29,
+        30
+      ]
+    },
+    {
+      "kind": "leadership",
+      "title": {
+        "line": 34,
+        "text": "Program Coordinator"
+      },
+      "organization": {
+        "line": 32,
+        "text": "Campus Sound Society"
+      },
+      "dates": {
+        "line": 33,
+        "text": "Feb. 2025 – Present"
+      },
+      "location": {
+        "line": 35,
+        "text": "Brookfield, VT"
+      },
+      "headerLines": [
+        32,
+        33,
+        34,
+        35
+      ],
+      "descriptionLines": [
+        36
+      ]
+    },
+    {
+      "kind": "leadership",
+      "title": {
+        "line": 39,
+        "text": "Supply Steward"
+      },
+      "organization": {
+        "line": 37,
+        "text": "Letter Arts Guild"
+      },
+      "dates": {
+        "line": 38,
+        "text": "Sep. 2024 – May 2025"
+      },
+      "location": {
+        "line": 40,
+        "text": "Hartwell, ME"
+      },
+      "headerLines": [
+        37,
+        38,
+        39,
+        40
+      ],
+      "descriptionLines": [
+        41,
+        42
+      ]
+    }
+  ]
+}

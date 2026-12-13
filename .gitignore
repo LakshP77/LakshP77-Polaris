@@ -43,9 +43,9 @@ next-env.d.ts
 
 # Private resume sources and local research notes
 /tests/fixtures/master-resume.extracted.*
-/tests/masterResume.test.mjs
-/tests/pdfUpload.live.mjs
+/tests/masterResume.private.mjs
 /tests/tailoringPrompt.test.mjs
+/tests/pdfUpload.live.mjs
 /tests/tailoringValidatorAudit.mjs
 /docs/manual-resume-review.md
 /docs/resume-intelligence.md

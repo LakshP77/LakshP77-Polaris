@@ -1,9 +1,9 @@
 import type { CareerProfile } from "@/types/profile";
 
 export const mockCareerProfile: CareerProfile = {
-  name: "Laksh Patel",
-  education: "University of Washington — Informatics",
-  graduationYear: 2028,
+  name: "Morgan Vale",
+  education: "Juniper Valley College — Applied Computing",
+  graduationYear: 2029,
 
   targetRoles: [
     "Product Management Intern",
@@ -31,18 +31,18 @@ export const mockCareerProfile: CareerProfile = {
   experiences: [
     {
       id: 1,
-      title: "Sales Associate",
-      organization: "Orangetheory Fitness",
+      title: "Catalog Assistant",
+      organization: "Lantern Catalog Studio",
       description:
-        "Supported customers, handled front-desk operations, and communicated with members in a fast-paced environment.",
+        "Helped visitors find recordings and maintained the lending desk catalog.",
       skills: ["Customer service", "Communication", "Operations"],
     },
     {
       id: 2,
-      title: "Treasurer",
-      organization: "Desi Student Association",
+      title: "Supply Steward",
+      organization: "Letter Arts Guild",
       description:
-        "Managed the organization budget and supported event planning and financial decisions.",
+        "Tracked paper and ink purchases and coordinated supply swaps for student printmakers.",
       skills: ["Budgeting", "Leadership", "Event planning"],
     },
   ],
@@ -50,16 +50,16 @@ export const mockCareerProfile: CareerProfile = {
   projects: [
     {
       id: 1,
-      name: "Polaris",
+      name: "Stacklight",
       description:
-        "A career operating system that helps users discover and manage professional opportunities.",
+        "A lending desk application for reserving equipment and tracking returns.",
       skills: ["Next.js", "TypeScript", "Product design"],
     },
     {
       id: 2,
-      name: "Wildfire Risk Visualization",
+      name: "Listening Room Trends",
       description:
-        "A planned visualization system for communicating wildfire risk using public environmental data.",
+        "A prototype dashboard for exploring weekly recording requests by genre.",
       skills: ["Data visualization", "Python", "Accessibility"],
     },
   ],

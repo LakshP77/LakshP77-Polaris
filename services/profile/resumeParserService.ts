@@ -46,6 +46,9 @@ export async function parseResume(file: File): Promise<string> {
             return `${item.str}${item.hasEOL ? "\n" : " "}`;
           })
           .join("")
+          // Some embedded bullet fonts expose this control glyph in PDF.js text.
+          // Normalize the marker only, without changing the surrounding facts.
+          .replace(/^\s*\u0088\s*/gm, "• ")
           .trim();
 
         pages.push(pageText);

@@ -13,6 +13,8 @@ function session(storage = new Map(), catalog, server = false) {
   const cache = new Map();
   let active;
   let parseError;
+  let extractionError;
+  let extractionCalls = 0;
   const window = { localStorage: {
     getItem: (key) => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, value),
@@ -41,13 +43,20 @@ function session(storage = new Map(), catalog, server = false) {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
     }).outputText;
     vm.runInNewContext(code, {
-      exports, window, structuredClone,
+      exports, window, structuredClone, Error, AbortController,
       require(id) {
         if (id === 'react') return hooks;
         if (id === 'react/jsx-runtime') return require(id);
         if (id === 'next/link') return { default: 'Link' };
         if (id === '@/services/profile/resumeParserService') return {
-          parseResume: async () => { if (parseError) throw parseError; return 'Laksh Patel University of Washington Informatics Polaris TypeScript Next.js'; },
+          parseResume: async () => { if (parseError) throw parseError; return fs.readFileSync('tests/fixtures/resume-layout.synthetic.txt', 'utf8'); },
+        };
+        if (id === '@/services/profile/resumeImportService') return {
+          extractResumeDraft: async (text) => {
+            extractionCalls++;
+            if (extractionError) throw extractionError;
+            return load('services/profile/careerProfileBuilder.ts').buildResumeDraft(text, JSON.parse(fs.readFileSync('tests/fixtures/resume-layout.synthetic.extraction.json', 'utf8')));
+          },
         };
         if (catalog && id === '@/services/opportunities/opportunityService') return { getOpportunities: () => catalog };
         if (id.startsWith('@/components/') && !id.endsWith('/useCareerProfile')) {
@@ -75,6 +84,8 @@ function session(storage = new Map(), catalog, server = false) {
   return {
     storage, load, mount,
     failParsing: () => { parseError = new Error('Invalid PDF'); },
+    failExtraction: () => { extractionError = new Error('Local extraction unavailable'); },
+    extractionCalls: () => extractionCalls,
     dashboard: () => mount('components/dashboard/DashboardClient.tsx', 'DashboardClient'),
     profile: () => mount('app/profile/page.tsx', 'default'),
   };
@@ -98,6 +109,14 @@ test('import → Run Job Search → profile Save → Command Center → reload r
   assert.ok(JSON.stringify(dashboard.tree).includes('Not searched yet'));
   await find(dashboard, 'ResumeUploadCard').onUpload({ target: { files: [{ name: 'master-resume.pdf' }] } });
   dashboard.render();
+  assert.equal(browser.storage.size, 0, 'review must not save the profile');
+  assert.equal(browser.extractionCalls(), 0, 'PDF upload must not require Ollama');
+  const review = find(dashboard, 'ResumeImportReview');
+  const converted = browser.load('services/profile/careerProfileBuilder.ts').buildCareerProfile(fs.readFileSync('tests/fixtures/resume-layout.synthetic.txt', 'utf8'), JSON.parse(fs.readFileSync('tests/fixtures/resume-layout.synthetic.extraction.json', 'utf8')));
+  review.onChange({ ...converted, resumeImport: review.draft.resumeImport });
+  dashboard.render();
+  find(dashboard, 'ResumeImportReview').onApply();
+  dashboard.render();
   find(dashboard, 'button', 'Run Job Search').onClick();
   dashboard.render();
   const original = JSON.stringify(recommendations(dashboard));
@@ -115,7 +134,7 @@ test('import → Run Job Search → profile Save → Command Center → reload r
   page.render();
   const editor = find(page, 'ProfileEditor');
   const draft = structuredClone(editor.draft);
-  draft.projects[0].description = 'Polaris description saved during navigation regression';
+  draft.projects[0].description = 'Field Ledger description saved during navigation regression';
   draft.skills.push('React', 'Leadership');
   editor.onChange(draft);
   page.render();
@@ -129,7 +148,7 @@ test('import → Run Job Search → profile Save → Command Center → reload r
   assert.equal(find(dashboard, 'ProfileStatusCard').resumeName, 'master-resume.pdf');
   const updated = JSON.stringify(recommendations(dashboard));
   const changed = structuredClone(browser.load('services/profile/profileService.ts').getProfile());
-  changed.skills.push('Python');
+  changed.skills.push('Java');
   browser.load('services/profile/profileService.ts').setProfile(changed);
   dashboard.render();
   assert.notEqual(JSON.stringify(recommendations(dashboard)), updated, 'mounted dashboard uses changed profile');
@@ -143,6 +162,12 @@ test('import → Run Job Search → profile Save → Command Center → reload r
   const restored = reload.load('services/profile/profileService.ts').getProfile();
   assert.equal(restored.projects[0].description, draft.projects[0].description);
   const saved = browser.storage.get('polaris.careerProfile');
+  await find(dashboard, 'ResumeUploadCard').onUpload({ target: { files: [{ name: 'replacement.pdf' }] } });
+  dashboard.render();
+  assert.equal(browser.storage.get('polaris.careerProfile'), saved, 'reimport leaves manual edits intact during review');
+  find(dashboard, 'ResumeImportReview').onCancel();
+  dashboard.render();
+  assert.equal(browser.storage.get('polaris.careerProfile'), saved, 'cancel preserves manual edits');
   reload.failParsing();
   await find(dashboard, 'ResumeUploadCard').onUpload({ target: { files: [{ name: 'bad.pdf' }] } });
   dashboard.render();

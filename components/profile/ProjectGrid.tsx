@@ -17,8 +17,10 @@ export function ProjectGrid({ projects }: ProjectGridProps) {
             className="rounded-xl border border-white/10 p-5"
           >
             <h3 className="text-lg font-semibold">{project.name}</h3>
+            {project.dates && <p>{project.dates}</p>}
+            {project.sourceHeader && <p className="whitespace-pre-line text-sm text-gray-400">{project.sourceHeader}</p>}
 
-            <p className="mt-3 text-sm text-gray-300">
+            <p className="mt-3 whitespace-pre-line text-sm text-gray-300">
               {project.description}
             </p>
 

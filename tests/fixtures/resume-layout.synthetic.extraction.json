@@ -1,0 +1,159 @@
+{
+  "name": {
+    "line": 1,
+    "text": "Regression Candidate"
+  },
+  "graduationYear": {
+    "line": 4,
+    "text": "2028"
+  },
+  "educationLines": [
+    3,
+    4
+  ],
+  "skillLines": [
+    25,
+    26,
+    27
+  ],
+  "headingLines": [
+    2,
+    5,
+    12,
+    19,
+    24
+  ],
+  "contactLines": [],
+  "entries": [
+    {
+      "kind": "experience",
+      "title": {
+        "line": 6,
+        "text": "Undergraduate Researcher"
+      },
+      "organization": {
+        "line": 6,
+        "text": "Meadow Lab"
+      },
+      "dates": {
+        "line": 6,
+        "text": "Jan 2025 - Present"
+      },
+      "location": null,
+      "headerLines": [
+        6
+      ],
+      "descriptionLines": [
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "kind": "experience",
+      "title": {
+        "line": 10,
+        "text": "Sales Associate"
+      },
+      "organization": {
+        "line": 10,
+        "text": "Elm Grove Center"
+      },
+      "dates": {
+        "line": 10,
+        "text": "Jun 2024 - Dec 2024"
+      },
+      "location": null,
+      "headerLines": [
+        10
+      ],
+      "descriptionLines": [
+        11
+      ]
+    },
+    {
+      "kind": "project",
+      "title": {
+        "line": 13,
+        "text": "Field Ledger"
+      },
+      "organization": null,
+      "dates": {
+        "line": 13,
+        "text": "Jan 2026 - Present"
+      },
+      "location": null,
+      "headerLines": [
+        13
+      ],
+      "descriptionLines": [
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "kind": "project",
+      "title": {
+        "line": 17,
+        "text": "Gaugeboard"
+      },
+      "organization": null,
+      "dates": {
+        "line": 17,
+        "text": "Feb 2026"
+      },
+      "location": null,
+      "headerLines": [
+        17
+      ],
+      "descriptionLines": [
+        18
+      ]
+    },
+    {
+      "kind": "leadership",
+      "title": {
+        "line": 20,
+        "text": "VP of Finance & Operations"
+      },
+      "organization": {
+        "line": 20,
+        "text": "Maker Council"
+      },
+      "dates": {
+        "line": 20,
+        "text": "Sep 2025 - Present"
+      },
+      "location": null,
+      "headerLines": [
+        20
+      ],
+      "descriptionLines": [
+        21
+      ]
+    },
+    {
+      "kind": "leadership",
+      "title": {
+        "line": 22,
+        "text": "Treasurer"
+      },
+      "organization": {
+        "line": 22,
+        "text": "Clay Club"
+      },
+      "dates": {
+        "line": 22,
+        "text": "Sep 2025 - Present"
+      },
+      "location": null,
+      "headerLines": [
+        22
+      ],
+      "descriptionLines": [
+        23
+      ]
+    }
+  ]
+}

@@ -7,6 +7,30 @@ const profileListeners = new Set<() => void>();
 
 export type ProfileValidationErrors = Record<string, string>;
 
+/** Import writes require a reviewed draft and an unchanged base profile. */
+export function commitResumeImport(
+  draft: CareerProfile,
+  baseSnapshot: string,
+  decision: "replace-reviewed",
+): "source-only" | "profile-updated" {
+  if (decision !== "replace-reviewed") throw new Error("Review the import before saving.");
+  const existing = getProfile();
+  if (JSON.stringify(existing ?? null) !== baseSnapshot) {
+    throw new Error("Your saved profile changed during review. Cancel and reimport to review against the latest edits.");
+  }
+  const normalized = normalizeProfile(draft);
+  const errors = validateProfile(normalized);
+  if (Object.keys(errors).length) throw new Error("Complete the flagged profile fields before saving.");
+  const outcome = profileFieldsChanged(existing, normalized) ? "profile-updated" : "source-only";
+  setProfile({ ...(outcome === "source-only" && existing ? existing : normalized),
+    resumeImport: normalized.resumeImport ? { ...normalized.resumeImport, outcome } : undefined,
+    // Preferences belong to the user, not the resume parser.
+    interests: existing?.interests ?? normalized.interests,
+    targetRoles: existing?.targetRoles ?? normalized.targetRoles,
+  });
+  return outcome;
+}
+
 export function getProfile(): CareerProfile | undefined {
   restoreProfile();
   return currentProfile;
@@ -194,4 +218,19 @@ export function validateProfile(profile: CareerProfile): ProfileValidationErrors
   });
 
   return errors;
+}
+
+/** Source metadata and preserved preferences do not count as imported profile fields. */
+export function profileFieldsChanged(existing: CareerProfile | undefined, draft: CareerProfile): boolean {
+  const fields = (profile: CareerProfile) => {
+    const normalized = normalizeProfile(profile);
+    return { name: normalized.name, education: normalized.education, graduationYear: normalized.graduationYear,
+      skills: normalized.skills, experiences: normalized.experiences, projects: normalized.projects };
+  };
+  return JSON.stringify(existing ? fields(existing) : { name: "", education: "", graduationYear: 0, skills: [], experiences: [], projects: [] }) !== JSON.stringify(fields(draft));
+}
+export function resumeImportMessage(outcome: "source-only" | "profile-updated"): string {
+  return outcome === "source-only"
+    ? "Only source text was attached. No structured profile fields changed; existing saved entries are unchanged. Resume entries still need to be added."
+    : "Reviewed profile changes saved. Source sections may still need entries; existing saved entries were not newly extracted from this PDF.";
 }

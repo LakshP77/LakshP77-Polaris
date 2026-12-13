@@ -1,0 +1,28 @@
+﻿Regression Candidate
+Education
+Test University
+Expected graduation 2028
+Experience
+Undergraduate Researcher | Meadow Lab | Jan 2025 - Present
+• Research bullet one using Python (synthetic test text).
+• Research bullet two using data analysis (synthetic test text).
+• Research bullet three (synthetic test text).
+Sales Associate | Elm Grove Center | Jun 2024 - Dec 2024
+• Increased conversions by 23% (synthetic test metric, not a claim about the master resume).
+Projects
+Field Ledger | Jan 2026 - Present
+• Built a TypeScript application (synthetic test text).
+• Developed a Next.js workflow (synthetic test text).
+• Tested three workflows (synthetic test text).
+Gaugeboard | Hackathon | Feb 2026
+• Created a hackathon prototype using Python (synthetic test text).
+Leadership & Involvement
+VP of Finance & Operations | Maker Council | Sep 2025 - Present
+• Managed budgeting and operations (synthetic test text).
+Treasurer | Clay Club | Sep 2025 - Present
+• Tracked budgeting in Excel (synthetic test text).
+Skills
+Technical: Python, TypeScript, Next.js
+Product/Data: data analysis
+Tools: Excel
+

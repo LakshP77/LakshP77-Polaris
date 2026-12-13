@@ -1,0 +1,1 @@
+The publishing, resume-layout and unfamiliar fixtures are synthetic resumes. Their annotation files identify source lines for deterministic regression tests. Mocked extraction tests do not measure live model accuracy. Private resume fixtures and the optional local PDF and model evaluation outputs are excluded from Git.

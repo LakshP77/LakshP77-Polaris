@@ -1,5 +1,6 @@
 "use client";
 
+import { ResumeSourceSections } from "@/components/profile/ResumeSourceSections";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -13,7 +14,7 @@ import { SkillsSection } from "@/components/profile/SkillsSection";
 import { TargetRoles } from "@/components/profile/TargetRoles";
 import { useCareerProfile } from "@/components/profile/useCareerProfile";
 import { ROUTES } from "@/lib/routes";
-import { getProfile, normalizeProfile, setProfile, validateProfile } from "@/services/profile/profileService";
+import { getProfile, normalizeProfile, setProfile, validateProfile, profileFieldsChanged } from "@/services/profile/profileService";
 import type { CareerProfile } from "@/types/profile";
 
 function cloneProfile(profile: CareerProfile): CareerProfile {
@@ -45,6 +46,9 @@ export default function ProfilePage() {
     if (Object.keys(validationErrors).length > 0) return;
 
     const committedProfile = cloneProfile(normalizedDraft);
+    if (committedProfile.resumeImport && profileFieldsChanged(profile, committedProfile)) {
+      committedProfile.resumeImport.outcome = "profile-updated";
+    }
     setProfile(committedProfile);
     setDraft(undefined);
   }
@@ -78,7 +82,7 @@ export default function ProfilePage() {
             Upload a resume to build your Career Knowledge Base.
           </div>
         ) : draft ? (
-          <ProfileEditor draft={draft} errors={errors} onChange={setDraft} />
+          <><ResumeSourceSections draft={draft} onChange={setDraft} /><ProfileEditor existing={profile} draft={draft} errors={errors} onChange={setDraft} /></>
         ) : (
           <>
             <section className="mt-10 grid gap-6 lg:grid-cols-2">
@@ -91,6 +95,8 @@ export default function ProfilePage() {
               <SkillsSection title="Interests" items={profile.interests} />
             </section>
 
+            <ResumeSourceSections draft={profile} onChange={next => { setDraft(cloneProfile(next)); setErrors({}); }} />
+            <p className="mt-6 text-sm text-gray-400">Existing saved entries: these are saved profile records, not newly extracted from the attached PDF.</p>
             <ExperienceList experiences={profile.experiences} />
             <ProjectGrid projects={profile.projects} />
           </>

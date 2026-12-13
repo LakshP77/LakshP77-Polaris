@@ -12,9 +12,11 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { OpportunityList } from "@/components/opportunities/OpportunityList";
 import { getMatchedOpportunities } from "@/services/opportunities/matchingService";
 import { getOpportunities } from "@/services/opportunities/opportunityService";
-import { buildCareerProfile } from "@/services/profile/careerProfileBuilder";
-import { setProfile } from "@/services/profile/profileService";
+import { commitResumeImport, getProfile, validateProfile, resumeImportMessage } from "@/services/profile/profileService";
 import { parseResume } from "@/services/profile/resumeParserService";
+import { ResumeImportReview } from "@/components/profile/ResumeImportReview";
+import { createManualResumeReview, manualReviewWarnings } from "@/services/profile/manualResumeReview";
+import type { CareerProfile } from "@/types/profile";
 
 export function DashboardClient() {
   const profile = useCareerProfile();
@@ -32,6 +34,9 @@ export function DashboardClient() {
     : !profile ? "not-searched"
     : jobs.length === 0 ? "no-matches" : "ready";
   const [savedJobs, setSavedJobs] = useState<number>(0);
+  const [pending, setPending] = useState<{ draft: CareerProfile; base: string }>();
+  const [importErrors, setImportErrors] = useState<Record<string, string>>({});
+  const [importing, setImporting] = useState(false);
 
   function discoverOpportunities() {
     if (!profile) return;
@@ -44,25 +49,46 @@ export function DashboardClient() {
     const file = event.target.files?.[0];
 
     if (!file) return;
-
+    if (importing) return;
+    setImporting(true);
+    setPending(undefined);
+    setImportErrors({});
+    const base = JSON.stringify(getProfile() ?? null);
     setProfileStatus("Extracting resume text");
 
     try {
       const rawResumeText = await parseResume(file);
-      const profile = buildCareerProfile(rawResumeText);
-
-      setProfile({
-        ...profile,
-        resumeImport: { fileName: file.name, importedAt: new Date().toISOString() },
-      });
-      setProfileStatus("Career profile generated");
+      setPending({ base, draft: createManualResumeReview(rawResumeText, file.name, getProfile()) });
+      setProfileStatus("PDF text extracted locally. Edit and review your draft; saved profile unchanged.");
     } catch (error) {
       setProfileStatus(
         error instanceof Error
           ? error.message
           : "The resume could not be processed.",
       );
+    } finally {
+      setImporting(false);
+      event.target.value = "";
     }
+  }
+
+  function saveImport() {
+    if (!pending) return;
+    const errors = validateProfile(pending.draft);
+    setImportErrors(errors);
+    if (Object.keys(errors).length) return;
+    try {
+      const outcome = commitResumeImport({ ...pending.draft, resumeImport: { ...pending.draft.resumeImport!, warnings: manualReviewWarnings(pending.draft) } }, pending.base, "replace-reviewed");
+      setPending(undefined);
+      setProfileStatus(resumeImportMessage(outcome));
+    } catch (error) {
+      setProfileStatus(error instanceof Error ? error.message : "Import was not saved.");
+    }
+  }
+
+  function cancelImport() {
+    setPending(undefined); setImportErrors({});
+    setProfileStatus("Import cancelled; saved profile unchanged");
   }
 
   function handleSaveJob() {
@@ -89,13 +115,16 @@ export function DashboardClient() {
       <WorkflowSteps />
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
-        <ResumeUploadCard onUpload={handleResumeUpload} />
+        <ResumeUploadCard onUpload={handleResumeUpload} disabled={importing || Boolean(pending)} />
         <ProfileStatusCard
           resumeUploaded={resumeUploaded}
           resumeName={resumeName}
           profileStatus={profile && profileStatus === "Waiting for resume upload" ? "Career profile restored" : profileStatus}
         />
       </div>
+
+      {pending && <ResumeImportReview existing={JSON.parse(pending.base) ?? undefined} draft={pending.draft} errors={importErrors} onChange={draft => setPending({ ...pending, draft })}
+        onApply={saveImport} onCancel={cancelImport} />}
 
       <div className="mt-10 rounded-2xl border border-white/10 bg-white/5 p-6">
         <div className="flex items-center justify-between">

@@ -1,0 +1,53 @@
+Morgan Vale
+EDUCATION
+Juniper Valley College
+Expected May 2029
+Bachelor of Science in Applied Computing, GPA: 3.72/4.00
+Brookfield, VT
+• Concentration in digital publishing and minor in design.
+
+EXPERIENCE
+Lantern Catalog Studio
+Jan. 2025 – May 2025
+Catalog Assistant
+Brookfield, VT
+• Indexed 140 recordings with consistent subject labels for a public listening room.
+• Built a Python utility that catches duplicate accession numbers before import.
+• Documented the review process and ran three workshops for new volunteers.
+
+Glasswing Press
+Aug. 2024 – Dec. 2024
+Production Aide
+Hartwell, ME
+• Checked 18 print proofs and maintained a shared correction register.
+
+PROJECTS
+Stacklight | Lending desk application
+2025 – Present
+• Built a TypeScript interface to reserve equipment and record return dates.
+• Added automated reminders for borrowers with upcoming equipment return deadlines.
+• Interviewed six workshop leads and shortened the booking form.
+
+Thread Atlas | Collaborative design prototype
+Mar. 2025
+• Designed a tactile guide for visitors exploring the community weaving exhibition.
+• Integrated color and texture labels after two rounds of usability testing.
+
+LEADERSHIP & INVOLVEMENT
+Campus Sound Society
+Feb. 2025 – Present
+Program Coordinator
+Brookfield, VT
+• Scheduled four listening sessions and organized access requests for participants.
+
+Letter Arts Guild
+Sep. 2024 – May 2025
+Supply Steward
+Hartwell, ME
+• Allocated a $720 materials fund and tracked ink and paper purchases.
+• Coordinated a swap attended by 35 printmakers from nearby schools.
+
+SKILLS
+Technical: Python, TypeScript, SQL, HTML, CSS
+Product & Data: Interviewing, Prototyping, Accessibility, Cataloging, Usability Testing
+Tools: Excel, Figma, Git, Inkscape, Audacity

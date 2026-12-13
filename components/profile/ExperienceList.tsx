@@ -19,8 +19,11 @@ export function ExperienceList({ experiences }: ExperienceListProps) {
             <h3 className="text-lg font-semibold">{experience.title}</h3>
 
             <p className="text-gray-400">{experience.organization}</p>
+            {experience.kind === "leadership" && <p>Leadership &amp; Involvement</p>}
+            {experience.dates && <p>{experience.dates}</p>}
+            {experience.sourceHeader && <p className="whitespace-pre-line text-sm text-gray-400">{experience.sourceHeader}</p>}
 
-            <p className="mt-3 text-sm text-gray-300">
+            <p className="mt-3 whitespace-pre-line text-sm text-gray-300">
               {experience.description}
             </p>
 

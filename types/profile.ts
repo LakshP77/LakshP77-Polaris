@@ -1,4 +1,9 @@
 export type Experience = {
+  sourceSectionId?: string;
+  kind?: "experience" | "leadership";
+  location?: string;
+  dates?: string;
+  sourceHeader?: string;
   id: number;
   title: string;
   organization: string;
@@ -7,6 +12,9 @@ export type Experience = {
 };
 
 export type Project = {
+  sourceSectionId?: string;
+  dates?: string;
+  sourceHeader?: string;
   id: number;
   name: string;
   description: string;
@@ -15,8 +23,12 @@ export type Project = {
 
 export type CareerProfile = {
   resumeImport?: {
+    outcome?: "source-only" | "profile-updated";
     fileName: string;
     importedAt: string;
+    rawText?: string;
+    warnings?: string[];
+    sourceReview?: { id: string; heading: string; startLine: number; endLine: number; reviewed: boolean }[];
   };
   name: string;
   education: string;
