@@ -1,0 +1,19 @@
+Mira Chen
+ACADEMIC PATH
+North Estuary College
+Expected 2029
+PORTFOLIO & EXPERIMENTS
+Tide Loom | Independent build
+• Prototyped a Rust renderer for 17 observers.
+  Preserved frame timing across two displays.
+Glass Orchard
+• Recorded 42 sensor readings using Lua.
+Lantern Atlas
+• Mapped 9 trail junctions.
+COMMUNITY STEWARDSHIP
+Night School Cooperative
+Convenor
+• Organized 6 accessible workshops.
+PRACTICAL TOOLKIT
+Languages: Rust, Lua
+Tools: KiCad, Blender

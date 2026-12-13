@@ -1,0 +1,12 @@
+Alex Rivera
+LEARNING
+Mesa Technical Institute
+Graduated 2022
+CAREER CHAPTERS
+Release Wrangler | Kestrel Observatory | 2023–2024
+• Coordinated 12 deployments with Bash.
+• Reduced outages by 18%.
+Archive Weaver | Cinder Glassworks | 2024–Present
+• Indexed 8,000 records using SQLite.
+CAPABILITIES
+Tools: Bash, SQLite

@@ -28,6 +28,7 @@ export type CareerProfile = {
     importedAt: string;
     rawText?: string;
     warnings?: string[];
+    report?: import("@/services/profile/ollamaResumeExtractor").ResumeExtractionReport;
     sourceReview?: { id: string; heading: string; startLine: number; endLine: number; reviewed: boolean }[];
   };
   name: string;

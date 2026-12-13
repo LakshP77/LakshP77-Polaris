@@ -12,10 +12,12 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { OpportunityList } from "@/components/opportunities/OpportunityList";
 import { getMatchedOpportunities } from "@/services/opportunities/matchingService";
 import { getOpportunities } from "@/services/opportunities/opportunityService";
+import { extractResumeDraft } from "@/services/profile/resumeImportService";
 import { commitResumeImport, getProfile, validateProfile, resumeImportMessage } from "@/services/profile/profileService";
 import { parseResume } from "@/services/profile/resumeParserService";
 import { ResumeImportReview } from "@/components/profile/ResumeImportReview";
 import { createManualResumeReview, manualReviewWarnings } from "@/services/profile/manualResumeReview";
+import type { ResumeDraft } from "@/services/profile/careerProfileBuilder";
 import type { CareerProfile } from "@/types/profile";
 
 export function DashboardClient() {
@@ -37,6 +39,8 @@ export function DashboardClient() {
   const [pending, setPending] = useState<{ draft: CareerProfile; base: string }>();
   const [importErrors, setImportErrors] = useState<Record<string, string>>({});
   const [importing, setImporting] = useState(false);
+  const [experimentController, setExperimentController] = useState<AbortController>();
+  const [suggestion, setSuggestion] = useState<ResumeDraft>();
 
   function discoverOpportunities() {
     if (!profile) return;
@@ -58,6 +62,7 @@ export function DashboardClient() {
 
     try {
       const rawResumeText = await parseResume(file);
+      setSuggestion(undefined);
       setPending({ base, draft: createManualResumeReview(rawResumeText, file.name, getProfile()) });
       setProfileStatus("PDF text extracted locally. Edit and review your draft; saved profile unchanged.");
     } catch (error) {
@@ -78,8 +83,11 @@ export function DashboardClient() {
     setImportErrors(errors);
     if (Object.keys(errors).length) return;
     try {
+      experimentController?.abort();
+      setExperimentController(undefined);
       const outcome = commitResumeImport({ ...pending.draft, resumeImport: { ...pending.draft.resumeImport!, warnings: manualReviewWarnings(pending.draft) } }, pending.base, "replace-reviewed");
       setPending(undefined);
+      setSuggestion(undefined);
       setProfileStatus(resumeImportMessage(outcome));
     } catch (error) {
       setProfileStatus(error instanceof Error ? error.message : "Import was not saved.");
@@ -87,8 +95,28 @@ export function DashboardClient() {
   }
 
   function cancelImport() {
-    setPending(undefined); setImportErrors({});
+    experimentController?.abort(); setExperimentController(undefined);
+    setPending(undefined); setSuggestion(undefined); setImportErrors({});
     setProfileStatus("Import cancelled; saved profile unchanged");
+  }
+
+  async function runExperiment() {
+    if (!pending?.draft.resumeImport?.rawText || experimentController) return;
+    const controller = new AbortController(); setExperimentController(controller); setSuggestion(undefined);
+    try {
+      const result = await extractResumeDraft(pending.draft.resumeImport.rawText, message => { if (!controller.signal.aborted) setProfileStatus(message); }, controller.signal);
+      if (!controller.signal.aborted) { setSuggestion(result); setProfileStatus("Experimental suggestion ready; your manual draft is unchanged."); }
+    } catch (error) {
+      if (!controller.signal.aborted) setProfileStatus(error instanceof Error ? `${error.message} Continue editing the manual draft.` : "Local experiment failed. Continue editing the manual draft.");
+    } finally { if (!controller.signal.aborted) setExperimentController(undefined); }
+  }
+
+  function useSuggestion() {
+    if (!pending || !suggestion) return;
+    setPending({ ...pending, draft: { ...suggestion.profile, interests: pending.draft.interests, targetRoles: pending.draft.targetRoles,
+      resumeImport: { ...pending.draft.resumeImport!, warnings: suggestion.warnings, report: suggestion.report,
+        sourceReview: pending.draft.resumeImport?.sourceReview?.map(section => ({ ...section, reviewed: false })) } } });
+    setSuggestion(undefined); setImportErrors({});
   }
 
   function handleSaveJob() {
@@ -124,7 +152,7 @@ export function DashboardClient() {
       </div>
 
       {pending && <ResumeImportReview existing={JSON.parse(pending.base) ?? undefined} draft={pending.draft} errors={importErrors} onChange={draft => setPending({ ...pending, draft })}
-        onApply={saveImport} onCancel={cancelImport} />}
+        onApply={saveImport} onCancel={cancelImport} onExperiment={runExperiment} onUseSuggestion={useSuggestion} experimenting={Boolean(experimentController)} suggestion={suggestion} />}
 
       <div className="mt-10 rounded-2xl border border-white/10 bg-white/5 p-6">
         <div className="flex items-center justify-between">

@@ -4,12 +4,14 @@ import { useRef, useState } from "react";
 import { ProfileEditor } from "@/components/profile/ProfileEditor";
 import { manualReviewWarnings } from "@/services/profile/manualResumeReview";
 import type { CareerProfile } from "@/types/profile";
+import type { ResumeDraft } from "@/services/profile/careerProfileBuilder";
 
 type Props = {
   existing?: CareerProfile; draft: CareerProfile; errors: Record<string, string>; onChange: (draft: CareerProfile) => void;
-  onApply: () => void; onCancel: () => void;
+  onApply: () => void; onCancel: () => void; onExperiment: () => void; onUseSuggestion: () => void;
+  experimenting: boolean; suggestion?: ResumeDraft;
 };
-export function ResumeImportReview({ existing, draft, errors, onChange, onApply, onCancel }: Props) {
+export function ResumeImportReview({ existing, draft, errors, onChange, onApply, onCancel, onExperiment, onUseSuggestion, experimenting, suggestion }: Props) {
   const [selectedSource, setSelectedSource] = useState("");
   const sourceInput = useRef<HTMLTextAreaElement>(null);
   function captureSelection() {
@@ -39,6 +41,17 @@ export function ResumeImportReview({ existing, draft, errors, onChange, onApply,
       </aside>
       <div><h3 className="text-xl font-semibold">Editable profile draft</h3><ProfileEditor existing={existing ?? { name: "", education: "", graduationYear: 0, interests: [], targetRoles: [], skills: [], experiences: [], projects: [] }} draft={draft} errors={errors} onChange={onChange} selectedSource={selectedSource} showPreferences={false} /></div>
     </div>
+    <details className="mt-6 rounded-xl border border-white/10 p-4">
+      <summary>Experimental local Ollama extraction (optional)</summary>
+      <p className="mt-2 text-sm text-gray-300">Not required for import. This local experiment may omit or misclassify entries. Running it does not replace your manual draft or saved profile.</p>
+      <button type="button" disabled={experimenting} onClick={onExperiment} className="mt-3 rounded-xl border border-white/20 px-4 py-2 disabled:opacity-40">Run experimental local Ollama extraction</button>
+      {experimenting && <p role="status">Local experiment running. You can continue editing, apply your manual draft, or cancel.</p>}
+      {suggestion && <div className="mt-4">
+        <p>Suggestion: {suggestion.profile.experiences.length} experience/leadership entries and {suggestion.profile.projects.length} projects. Your manual draft is unchanged.</p>
+        <ul className="mt-2 text-sm text-amber-200">{suggestion.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>
+        <button type="button" onClick={onUseSuggestion} className="mt-3 rounded-xl border border-white/20 px-4 py-2">Replace unsaved draft with experimental suggestion</button>
+      </div>}
+    </details>
     {Boolean(draft.resumeImport?.warnings?.length) && <details className="mt-4"><summary>Earlier extraction diagnostics (may be resolved by manual edits)</summary><ul>{draft.resumeImport?.warnings?.map(warning => <li key={warning}>{warning}</li>)}</ul></details>}
     <p className="mt-5 text-sm text-gray-300">Applying replaces the saved career profile with this draft, including deletions. Review any missing or unprocessed sections first.</p>
     <button type="button" onClick={onCancel} className="mr-4 mt-4 rounded-xl border px-5 py-3">Cancel import</button>

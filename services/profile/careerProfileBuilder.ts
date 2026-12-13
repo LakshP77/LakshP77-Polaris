@@ -1,6 +1,6 @@
 ﻿import type { CareerProfile } from "@/types/profile";
 
-export type ResumeDraft = { profile: CareerProfile; rawText: string; warnings: string[] };
+export type ResumeDraft = { profile: CareerProfile; rawText: string; warnings: string[]; report?: import("@/services/profile/ollamaResumeExtractor").ResumeExtractionReport };
 export type SourceReference = { line: number; text: string };
 export type ResumeExtraction = {
   name: SourceReference | null;

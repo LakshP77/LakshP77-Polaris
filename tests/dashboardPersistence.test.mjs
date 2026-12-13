@@ -168,6 +168,17 @@ test('import → Run Job Search → profile Save → Command Center → reload r
   find(dashboard, 'ResumeImportReview').onCancel();
   dashboard.render();
   assert.equal(browser.storage.get('polaris.careerProfile'), saved, 'cancel preserves manual edits');
+  reload.failExtraction();
+  await find(dashboard, 'ResumeUploadCard').onUpload({ target: { files: [{ name: 'replacement.pdf' }] } });
+  dashboard.render();
+  await find(dashboard, 'ResumeImportReview').onExperiment();
+  dashboard.render();
+  assert.equal(browser.storage.get('polaris.careerProfile'), saved, 'local extraction failure preserves manual edits');
+  assert.ok(JSON.stringify(dashboard.tree).includes('Local extraction unavailable'));
+  assert.equal(reload.extractionCalls(), 1, 'only the explicit experiment calls Ollama');
+  assert.ok(find(dashboard, 'ResumeImportReview').draft.projects.length > 0, 'manual draft survives experimental failure');
+  find(dashboard, 'ResumeImportReview').onCancel();
+  dashboard.render();
   reload.failParsing();
   await find(dashboard, 'ResumeUploadCard').onUpload({ target: { files: [{ name: 'bad.pdf' }] } });
   dashboard.render();

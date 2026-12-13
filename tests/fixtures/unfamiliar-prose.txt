@@ -1,0 +1,10 @@
+Sam Okafor
+STUDIES
+Canopy Academy
+Expected 2030
+THINGS I HAVE MADE
+Copper Finch
+An undated independent prototype. Measured 73 samples with R.
+Compared outcomes across four trials without bullet formatting.
+WHAT I USE
+R, Jupyter

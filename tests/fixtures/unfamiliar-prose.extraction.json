@@ -1,0 +1,42 @@
+{
+  "name": {
+    "line": 1,
+    "text": "Sam Okafor"
+  },
+  "graduationYear": {
+    "line": 4,
+    "text": "2030"
+  },
+  "educationLines": [
+    3,
+    4
+  ],
+  "skillLines": [
+    10
+  ],
+  "headingLines": [
+    2,
+    5,
+    9
+  ],
+  "contactLines": [],
+  "entries": [
+    {
+      "kind": "project",
+      "title": {
+        "line": 6,
+        "text": "Copper Finch"
+      },
+      "organization": null,
+      "dates": null,
+      "location": null,
+      "headerLines": [
+        6
+      ],
+      "descriptionLines": [
+        7,
+        8
+      ]
+    }
+  ]
+}

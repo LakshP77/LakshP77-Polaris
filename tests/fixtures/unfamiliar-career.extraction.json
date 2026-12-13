@@ -1,0 +1,70 @@
+{
+  "name": {
+    "line": 1,
+    "text": "Alex Rivera"
+  },
+  "graduationYear": {
+    "line": 4,
+    "text": "2022"
+  },
+  "educationLines": [
+    3,
+    4
+  ],
+  "skillLines": [
+    12
+  ],
+  "headingLines": [
+    2,
+    5,
+    11
+  ],
+  "contactLines": [],
+  "entries": [
+    {
+      "kind": "experience",
+      "title": {
+        "line": 6,
+        "text": "Release Wrangler"
+      },
+      "organization": {
+        "line": 6,
+        "text": "Kestrel Observatory"
+      },
+      "dates": {
+        "line": 6,
+        "text": "2023–2024"
+      },
+      "location": null,
+      "headerLines": [
+        6
+      ],
+      "descriptionLines": [
+        7,
+        8
+      ]
+    },
+    {
+      "kind": "experience",
+      "title": {
+        "line": 9,
+        "text": "Archive Weaver"
+      },
+      "organization": {
+        "line": 9,
+        "text": "Cinder Glassworks"
+      },
+      "dates": {
+        "line": 9,
+        "text": "2024–Present"
+      },
+      "location": null,
+      "headerLines": [
+        9
+      ],
+      "descriptionLines": [
+        10
+      ]
+    }
+  ]
+}

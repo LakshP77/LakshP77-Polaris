@@ -1,0 +1,96 @@
+{
+  "name": {
+    "line": 1,
+    "text": "Mira Chen"
+  },
+  "graduationYear": {
+    "line": 4,
+    "text": "2029"
+  },
+  "educationLines": [
+    3,
+    4
+  ],
+  "skillLines": [
+    18,
+    19
+  ],
+  "headingLines": [
+    2,
+    5,
+    13,
+    17
+  ],
+  "contactLines": [],
+  "entries": [
+    {
+      "kind": "project",
+      "title": {
+        "line": 6,
+        "text": "Tide Loom"
+      },
+      "organization": null,
+      "dates": null,
+      "location": null,
+      "headerLines": [
+        6
+      ],
+      "descriptionLines": [
+        7,
+        8
+      ]
+    },
+    {
+      "kind": "project",
+      "title": {
+        "line": 9,
+        "text": "Glass Orchard"
+      },
+      "organization": null,
+      "dates": null,
+      "location": null,
+      "headerLines": [
+        9
+      ],
+      "descriptionLines": [
+        10
+      ]
+    },
+    {
+      "kind": "project",
+      "title": {
+        "line": 11,
+        "text": "Lantern Atlas"
+      },
+      "organization": null,
+      "dates": null,
+      "location": null,
+      "headerLines": [
+        11
+      ],
+      "descriptionLines": [
+        12
+      ]
+    },
+    {
+      "kind": "leadership",
+      "title": {
+        "line": 15,
+        "text": "Convenor"
+      },
+      "organization": {
+        "line": 14,
+        "text": "Night School Cooperative"
+      },
+      "dates": null,
+      "location": null,
+      "headerLines": [
+        14,
+        15
+      ],
+      "descriptionLines": [
+        16
+      ]
+    }
+  ]
+}
