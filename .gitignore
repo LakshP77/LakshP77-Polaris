@@ -39,3 +39,22 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+/tmp/resume-intelligence/
+
+# Private resume sources and local research notes
+/tests/fixtures/master-resume.extracted.*
+/tests/masterResume.test.mjs
+/tests/pdfUpload.live.mjs
+/tests/tailoringPrompt.test.mjs
+/tests/tailoringValidatorAudit.mjs
+/docs/manual-resume-review.md
+/docs/resume-intelligence.md
+/docs/tailoring-grounding.md
+/docs/tailoring-evaluation-plan.md
+/services/tailoring/Database Project Assignment 3 - 20 Questions.md
+
+# Local model weights and private keys
+*.gguf
+/.ollama/
+*.pfx
+*.key
