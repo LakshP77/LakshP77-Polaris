@@ -90,3 +90,124 @@ curl -i --max-time 10 -H 'Content-Type: application/json' --data '{' http://127.
 ```
 
 Next.js built all 15 pages. Container `ccb9a9215bd9` reported ready in 90 ms. Docker showed `3000/tcp -> 127.0.0.1:3001`. Ubuntu received HTTP 200 for the container dashboard and HTTP 400 with `{"error":"Invalid generation request."}` for the malformed POST. The original dashboard on port 3000 returned HTTP 200 before and after startup. The invalid request stopped at validation. Ollama remains loopback-only and live inference is unverified.
+
+## Milestone 3 — Local Kubernetes deployment
+
+**Verified December 13, 2026.** Ubuntu WSL2 ran kind v0.33.0 with Kubernetes v1.37.0. Docker used the local Unix socket `unix:///var/run/docker.sock`. The dedicated cluster started with one node, `polaris-control-plane`. Before deployment, the context was `kind-polaris` and its API endpoint `https://127.0.0.1:35101` matched the local container's published port for 6443/tcp.
+
+### Cluster creation and local verification
+
+From the repository root in Ubuntu, the following commands created the cluster using a dedicated kubeconfig.
+
+```sh
+kind version
+kind get clusters
+docker context inspect --format '{{.Endpoints.docker.Host}}'
+docker image inspect polaris:m2 --format '{{.Id}}'
+mkdir -p ~/.kube
+export KUBECONFIG="$HOME/.kube/polaris-kind.yaml"
+kind create cluster --name polaris --wait 120s
+kind get nodes --name polaris
+kubectl config current-context
+kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}'
+docker port polaris-control-plane 6443/tcp
+```
+
+### Deployment and Service verification
+
+The local image (ID prefix `sha256:bb1786735b2f`) was loaded directly into kind without a registry push. The manifest specifies one replica, imagePullPolicy Never and an HTTP readiness probe on /dashboard.
+
+```sh
+kind load docker-image polaris:m2 --name polaris
+kubectl --context kind-polaris apply -f k8s/polaris.yaml
+kubectl --context kind-polaris rollout status deployment/polaris --timeout=120s
+kubectl --context kind-polaris wait --for=condition=Ready pod -l app=polaris --timeout=120s
+kubectl get pods,svc -o wide
+```
+
+Rollout succeeded. Pod `polaris-b96c5d57d-6nplc` was Running and 1/1 Ready with zero restarts. Service `polaris` received ClusterIP `10.96.109.134` on port 80.
+
+The forward lasts while kubectl runs. To restart it in Ubuntu, run the following in a dedicated shell.
+
+```sh
+export KUBECONFIG="$HOME/.kube/polaris-kind.yaml"
+kubectl --context kind-polaris port-forward --address 127.0.0.1 service/polaris 3002:80
+```
+
+Ubuntu and Windows both returned HTTP 200 for `http://127.0.0.1:3002/dashboard`. The Ubuntu response contained `Command Center`. Repeat the check in another Ubuntu shell with `curl -fsS --max-time 10 -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3002/dashboard`.
+
+The forward targets the Service's selected pod on port 3000. Host ports 3000 and 3001 were left alone. Ollama remains loopback-only and live inference is unverified. Scaling, pod recovery and in-cluster networking are covered in milestone 4.
+
+## Milestone 4 — Scaling, Service DNS and pod replacement
+
+**Verified on local kind.** The API address matched the Docker mapping for polaris-control-plane at 127.0.0.1:35101. All kubectl commands used the following Ubuntu shell function.
+
+```bash
+export KUBECONFIG="$HOME/.kube/polaris-kind.yaml"
+k() { kubectl --context kind-polaris --namespace default "$@"; }
+k config view --minify -o jsonpath='{.clusters[0].cluster.server}'
+docker port polaris-control-plane 6443/tcp
+k scale deployment/polaris --current-replicas=1 --replicas=2
+k rollout status deployment/polaris --timeout=90s
+k wait --for=condition=Ready pod -l app=polaris --timeout=60s
+k run polaris-m4-probe --image=polaris:m2 --image-pull-policy=Never --restart=Never --command -- sleep 1800
+k wait --for=condition=Ready pod/polaris-m4-probe --timeout=60s
+pods() { k get pods -l app=polaris -o 'custom-columns=NAME:.metadata.name,UID:.metadata.uid,READY:.status.containerStatuses[0].ready'; }
+endpoints() { k get endpointslice -l kubernetes.io/service-name=polaris -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" "}{.conditions.ready}{"\n"}{end}'; }
+pods
+endpoints
+k exec polaris-m4-probe -- node -e 'fetch("http://polaris.default.svc.cluster.local/dashboard").then(async r=>console.log(r.status,(await r.text()).includes("Command Center")))'
+```
+
+Both pods were Ready and both appeared as Ready endpoints for ClusterIP 10.96.109.134. The probe returned HTTP 200 and found Command Center through Service DNS.
+
+| Pod | UID | Observation |
+| --- | --- | --- |
+| polaris-b96c5d57d-6nplc | fc4f84c3-aa3e-4b86-b86d-0fe3b14da633 | Original, retained |
+| polaris-b96c5d57d-nq6n7 | bd433ac9-7e3a-4257-a420-6f6f70fc9e62 | Added during scale-up, deliberately deleted |
+| polaris-b96c5d57d-d75p5 | 8e6bf638-d17f-463f-8127-d6af84dc92b6 | Replacement, Ready and listed alongside the original in EndpointSlice |
+
+### Recovery sampling and cleanup
+
+The commands below use the pod name from this run. On a repeat run, identify the newly added pod with `pods` before deleting it.
+
+```bash
+log=$(mktemp)
+k exec polaris-m4-probe -- node -e '
+(async () => {
+  for (let i = 0; i < 32; i++) {
+    const start = Date.now()
+    try {
+      const r = await fetch("http://polaris.default.svc.cluster.local/dashboard", {
+        headers: {Connection: "close"}, signal: AbortSignal.timeout(2000)
+      })
+      console.log(start, r.status, (await r.text()).includes("Command Center"))
+    } catch (e) { console.log(start, e.cause?.code || e.name) }
+    await new Promise(resolve => setTimeout(resolve, 250))
+  }
+})()' > "$log" </dev/null &
+pid=$!
+sleep 1
+test -s "$log" || exit 1
+k delete pod polaris-b96c5d57d-nq6n7 --wait=false
+# Poll during replacement until the old pod is gone and both replicas are Ready.
+k get deploy polaris -o jsonpath='{.status.readyReplicas}'
+k rollout status deployment/polaris --timeout=60s
+pods
+endpoints
+wait "$pid"
+wc -l "$log"
+grep -v ' 200 true$' "$log" || true
+k exec polaris-m4-probe -- node -e 'fetch("http://polaris.default.svc.cluster.local/dashboard").then(r=>console.log(r.status))'
+k delete pod polaris-m4-probe --grace-period=1 --timeout=60s
+k scale deployment/polaris --current-replicas=2 --replicas=1
+k rollout status deployment/polaris --timeout=60s
+k get deployment polaris
+k get pods -o wide
+endpoints
+curl -fsS --max-time 6 -o /dev/null -w 'dashboard %{http_code}\n' http://127.0.0.1:3002/dashboard
+```
+
+Ready replica polls returned 1, 1, then 2. All 32 requests over 8.15 seconds returned HTTP 200 with Command Center. The separate post-recovery request also returned 200. No failures were observed. Sampling cannot establish zero downtime or show which backend served each request.
+
+After scale-down the departing replacement briefly showed Error, then disappeared. The final check showed only the original pod Running, 1/1 Ready with zero restarts, one Ready endpoint and no probe pod. The existing forward returned HTTP 200 twice without a restart. Ports 3000 and 3001 and Ollama's loopback binding were left alone.
