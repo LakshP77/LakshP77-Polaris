@@ -1,0 +1,25 @@
+# Allow only production build inputs. Tests, fixtures, docs and tmp stay outside.
+**
+!package.json
+!package-lock.json
+!next.config.ts
+!postcss.config.mjs
+!tsconfig.json
+!app/**/*.ts
+!app/**/*.tsx
+!app/**/*.css
+!app/favicon.ico
+!components/**/*.tsx
+!components/**/*.ts
+!data/**/*.ts
+!lib/**/*.ts
+!services/**/*.ts
+!types/**/*.ts
+!public/**/*.svg
+
+**/.env*
+**/node_modules
+**/.next*
+**/fixtures
+**/tmp
+**/*.tsbuildinfo
