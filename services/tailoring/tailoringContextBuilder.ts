@@ -10,7 +10,7 @@ function intersects(values: string[], relevantValues: Set<string>): boolean {
   return values.some((value) => relevantValues.has(normalize(value)));
 }
 
-/** Selects profile evidence relevant to an opportunity; it does not generate prose. */
+/** Selects relevant tagged evidence and keeps untagged manual entries available. No prose generation. */
 export function buildTailoringContext(
   profile: CareerProfile,
   opportunity: Opportunity,
@@ -20,10 +20,10 @@ export function buildTailoringContext(
   );
   const skills = profile.skills.filter((skill) => requestedSkills.has(normalize(skill)));
   const experiences = profile.experiences.filter((experience) =>
-    intersects(experience.skills, requestedSkills),
+    experience.kind === "leadership" || experience.skills.length === 0 || intersects(experience.skills, requestedSkills),
   );
   const projects = profile.projects.filter((project) =>
-    intersects(project.skills, requestedSkills),
+    project.skills.length === 0 || intersects(project.skills, requestedSkills),
   );
   const opportunityRoles = new Set(opportunity.targetRoles.map(normalize));
   const opportunityInterests = new Set(opportunity.interests.map(normalize));

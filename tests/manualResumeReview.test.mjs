@@ -33,3 +33,21 @@ test('review acknowledgements remove unprocessed warnings without claiming autom
   draft.resumeImport.sourceReview.forEach(section => { section.reviewed = true; });
   assert.equal(manualReviewWarnings(draft).length, 0);
 });
+test('manual untagged work, project, and leadership evidence remains available for tailoring', () => {
+  const profile = buildCareerProfile(text, extraction);
+  profile.experiences.forEach(entry=>{entry.skills=[];}); profile.projects.forEach(entry=>{entry.skills=[];});
+  const { buildTailoringContext } = load('services/tailoring/tailoringContextBuilder.ts');
+  const { mockOpportunities } = load('data/mockOpportunities.ts');
+  const context = buildTailoringContext(profile, mockOpportunities[0]);
+  assert.equal(context.experiences.length, 4); assert.equal(context.projects.length, 2);
+  assert.ok(context.experiences.some(entry=>entry.kind==='leadership'));
+});
+test('tailoring stays local even when an old cloud provider environment value is present', async () => {
+  const { mockOpportunities } = load('data/mockOpportunities.ts');
+  const context = load('services/tailoring/tailoringContextBuilder.ts').buildTailoringContext(buildCareerProfile(text, extraction), mockOpportunities[0]);
+  const urls = [];
+  const route = moduleLoader({ process: { env: { ...process.env, TAILORING_PROVIDER: 'openai', OPENAI_API_KEY: 'unused-test-value' } }, fetch: async url => { urls.push(url); return Response.json({error:'local offline'}, {status:503}); } })('app/api/tailoring/generate/route.ts');
+  const response = await route.POST(new Request('http://localhost/api/tailoring/generate', {method:'POST',body:JSON.stringify({context})}));
+  assert.equal(response.status, 502);
+  assert.equal(JSON.stringify(urls), JSON.stringify(['http://127.0.0.1:11434/api/chat']));
+});
