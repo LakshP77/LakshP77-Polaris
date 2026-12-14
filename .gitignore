@@ -58,3 +58,13 @@ next-env.d.ts
 /.ollama/
 *.pfx
 *.key
+
+# Terraform local data and credentials. Track .terraform.lock.hcl.
+**/.terraform/
+*.tfstate*
+*.tfplan*
+*.tfvars*
+*.tfbackend
+*.tfrc*
+/terraform/kubeconfig*
+/terraform/crash*.log
