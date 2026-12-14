@@ -1,5 +1,11 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Local infrastructure
+
+The [isolated deployment walkthrough](docs/infrastructure.md#isolated-deployment-walkthrough) covers Docker, a disposable kind cluster, scaling, pod replacement, Terraform and cleanup. Use Linux or Ubuntu WSL2 with Node 24, npm, Docker, kind, kubectl and Terraform 1.17.x. Live Ollama inference in containers is unverified.
+
+[Polaris CI run #1](https://github.com/LakshP77/LakshP77-Polaris/actions/runs/49184798006) passed installation, automated tests, lint, TypeScript and the production build on Linux at `0267480`.
+
 ## Getting Started
 
 First, run the development server:

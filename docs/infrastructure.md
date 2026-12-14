@@ -1,4 +1,132 @@
-# Milestone 1 — Build and run Polaris in Linux
+# Polaris infrastructure
+
+## Isolated deployment walkthrough
+
+Use a fresh Bash shell in a clean Linux checkout of `infra/local-deployment-ci`. Run the blocks in order in that shell. The historical milestone notes below contain fixed resource names and past ports. Use this walkthrough for a new deployment.
+
+Prerequisites are Git, curl, Python 3, standard GNU utilities, a local Linux Docker daemon accessible without sudo, kind, kubectl and Terraform 1.17.x. Node 24 and npm are needed for host-side CI checks. Allow downloads from npm, Google Fonts, container registries and the Terraform provider registry. No application secrets, resume files or Ollama server are required. Live Ollama inference in containers remains unverified.
+
+### Docker and cluster isolation
+
+The script creates a private directory outside Git and a unique Docker tag and container. Expect HTTP 200 for the dashboard and 400 for malformed JSON. Docker picks an unused loopback port. The same image is loaded directly into a new single-node kind cluster. The kubeconfig is isolated from your normal context. Stop on any failed check, name collision or API mismatch. Never substitute an existing cluster name.
+
+```bash
+set -euo pipefail
+umask 077
+lab=$(mktemp -d ~/polaris-check-XXXXXX)
+echo "$lab"
+name=$(basename "$lab" | tr '[:upper:]' '[:lower:]')
+image="$name:local"
+export KUBECONFIG="$lab/config"
+test "$(docker context inspect --format '{{.Endpoints.docker.Host}}')" = unix:///var/run/docker.sock
+clusters=$(kind get clusters)
+if grep -Fxq "$name" <<< "$clusters"; then exit 1; fi
+docker build -t "$image" .
+docker run --rm -d --name "$name" -p 127.0.0.1::3000 "$image"
+addr=$(docker port "$name" 3000/tcp)
+echo "$addr"
+sleep 2
+curl -fsS -o /dev/null -w '%{http_code}\n' "http://$addr/dashboard"
+curl -sS -H 'Content-Type: application/json' --data '{' -w ' %{http_code}\n' "http://$addr/api/tailoring/generate"
+kind create cluster --name "$name" --wait 120s
+kind load docker-image "$image" --name "$name"
+ctx="kind-$name"
+k() { kubectl --kubeconfig "$KUBECONFIG" --context "$ctx" "$@"; }
+api=$(k config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+echo "$ctx $api"
+[[ $api == https://127.0.0.1:* ]]
+test "$api" = "https://$(docker port "$name-control-plane" 6443/tcp)"
+test "$(k get nodes -o name)" = "node/$name-control-plane"
+```
+
+### Manifest deployment and recovery
+
+Only the disposable cluster's default namespace is targeted here. Use a copy of the manifest with the rehearsal image. Check for two Ready pods and two endpoints marked true. The temporary probe calls the Service by DNS. Compare UIDs before and after deleting one pod. Expect a replacement UID and HTTP 200 from both probes. These samples cannot establish continuous availability.
+
+```bash
+m() { k -n default "$@"; }
+test -z "$(m get deployment/polaris service/polaris --ignore-not-found -o name)"
+sed "s|polaris:m2|$image|" k8s/polaris.yaml > "$lab/app.yaml"
+m apply -f "$lab/app.yaml"
+ready() { m rollout status deployment/polaris --timeout=120s; }
+ready
+m scale deployment/polaris --current-replicas=1 --replicas=2
+ready
+m get pods -l app=polaris
+m get endpointslice -l kubernetes.io/service-name=polaris -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" "}{.conditions.ready}{"\n"}{end}'
+probe() {
+  m run probe --image="$image" --image-pull-policy=Never --restart=Never --rm -i --command -- node -e 'fetch("http://polaris.default.svc.cluster.local/dashboard").then(r=>{console.log(r.status);process.exitCode=Number(r.status!==200)})' </dev/null
+}
+probe
+victim=$(m get pods -l app=polaris -o jsonpath='{.items[0].metadata.name}')
+uids() { m get pods -l app=polaris -o 'custom-columns=NAME:.metadata.name,UID:.metadata.uid,READY:.status.containerStatuses[0].ready'; }
+uids
+m delete pod "$victim"
+ready
+uids
+probe
+m scale deployment/polaris --current-replicas=2 --replicas=1
+ready
+```
+
+### Independent Terraform deployment
+
+The checked-in configuration defaults to the original kind-polaris cluster. Run Terraform only in the temporary copy below. It substitutes the disposable context, absolute kubeconfig path and image tag and uses its own state. Stop if polaris-terraform already exists. Keep the same lab directory and state until cleanup.
+
+```bash
+test -z "$(k get namespace polaris-terraform --ignore-not-found -o name)"
+mkdir "$lab/tf"
+cp terraform/.terraform.lock.hcl "$lab/tf/"
+sed -e "s|~/.kube/polaris-kind.yaml|$KUBECONFIG|" -e "s|kind-polaris|$ctx|" -e "s|polaris:ci-patched|$image|" terraform/main.tf > "$lab/tf/main.tf"
+tf() { terraform -chdir="$lab/tf" "$@"; }
+tf fmt -check
+tf init -lockfile=readonly -input=false
+tf validate
+tf plan -out=create.tfplan
+```
+
+Review the plan before continuing. Require exactly three creates, the polaris-terraform namespace plus its polaris Deployment and ClusterIP Service. Reject any updates, deletions or other targets. The temporary Service forward uses a free localhost port. Expect HTTP 200 and no changes in the follow-up plan.
+
+```bash
+tf apply create.tfplan
+k -n polaris-terraform wait --for=condition=Ready pod -l app=polaris --timeout=90s
+k -n polaris-terraform port-forward --address 127.0.0.1 service/polaris :80 > "$lab/forward.log" &
+forward=$!
+sleep 2
+cat "$lab/forward.log"
+addr=$(awk '/Forwarding from/ {print $3; exit}' "$lab/forward.log")
+[[ $addr == 127.0.0.1:* ]]
+curl -fsS --max-time 10 -o /dev/null -w '%{http_code}\n' "http://$addr/dashboard"
+kill "$forward"
+tf plan -detailed-exitcode
+tf plan -destroy -out=destroy.tfplan
+```
+
+### Cleanup
+
+Read the destroy plan and check that it removes only those three Terraform resources. Deleting a namespace removes everything inside it. Stop if anyone has added workloads. The default-namespace Deployment should still be Ready after Terraform cleanup. Deleting this disposable cluster then removes the manifest deployment. Finally stop the standalone Docker container and remove its temporary tag.
+
+```bash
+tf apply destroy.tfplan
+test -z "$(k get namespace polaris-terraform --ignore-not-found -o name)"
+k -n default get deployment polaris
+kind delete cluster --name "$name"
+docker stop "$name"
+docker image rm "$image"
+kind get clusters
+```
+
+Close the dedicated shell to discard its environment. The private lab directory can contain kubeconfig credentials, plans and state backups. Keep it outside Git and dispose of it securely after confirming cleanup.
+
+### Milestone 7 rehearsal
+
+A clean Ubuntu WSL2 clone of `0267480` received the pending Terraform configuration, lockfile and ignore rules. These files were unavailable in the published revision alone. The Docker build reused local cache. The standalone container returned 200 and 400 on port 53947. The isolated cluster reached two Ready endpoints. A new UID replaced the deleted pod, both DNS probes passed and the Deployment returned to one replica. Terraform initialized with the read-only lockfile, validated, created three resources and returned HTTP 200 on port 39099. The follow-up plan found no drift. Destroy removed three resources and the manifest Deployment remained 1/1 Ready. Cleanup removed the disposable cluster, container and tag. The original polaris cluster remained listed.
+
+The rehearsal used separate shell invocations with the same lab variables and a machine-readable plan review. It did not repeat the continuous recovery sampling, run live inference or trigger another GitHub workflow. [Polaris CI run #1](https://github.com/LakshP77/LakshP77-Polaris/actions/runs/49184798006) verified the application checks at `0267480`. It did not test Docker, Kubernetes or Terraform.
+
+## Historical evidence
+
+## Milestone 1 — Build and run Polaris in Linux
 
 **Verified December 13, 2026.** Ubuntu built Polaris and served the production dashboard over Linux loopback. The HTML contained `Command Center`. Windows-hosted Ollama was unreachable from Ubuntu.
 
@@ -214,7 +342,7 @@ After scale-down the departing replacement briefly showed Error, then disappeare
 
 ## Milestone 5 — GitHub Actions CI
 
-**Unverified.** Local Linux checks passed. Verification requires a successful GitHub Actions run of `Polaris CI`. Record the run URL and tested commit when available.
+**Verified.** [Polaris CI run #1](https://github.com/LakshP77/LakshP77-Polaris/actions/runs/49184798006) completed successfully on the push of `0267480e59851a107567160ff89358333c548699` to `infra/local-deployment-ci`. GitHub Actions passed dependency installation, automated tests, lint, route type generation, TypeScript and the production build.
 
 The repository had no existing workflow. The package scripts provide lint and build. The workflow uses Node 24 on ubuntu-latest, npm caching keyed by package-lock.json and read-only repository access. Pushes and pull requests trigger checks. Once the workflow is on the default branch, select Actions → Polaris CI → Run workflow to trigger it manually.
 
@@ -231,4 +359,47 @@ npm run lint
 npm run build
 ```
 
-Installation added 365 packages. All 42 tests passed with zero skips. ESLint, route type generation and TypeScript passed. Next.js 16.2.4 generated all 15 pages. npm reported 19 vulnerabilities (1 low, 8 moderate, 8 high, 2 critical) and install-script warnings for sharp and unrs-resolver. These findings remain open. The local rehearsal did not exercise GitHub's checkout, Node setup or cache actions.
+Installation added 365 packages. All 42 tests passed with zero skips. ESLint, route type generation and TypeScript passed. Next.js 16.2.4 generated all 15 pages. That initial audit reported 19 vulnerabilities. After the dependency updates in `0267480`, the full audit reported 14 findings with zero critical, and the production audit reported one high and one moderate. These are historical counts.
+
+## Milestone 6 — Terraform deployment on local kind
+
+**Verified.** Ubuntu WSL2 ran Terraform 1.17.1 with the signed HashiCorp Kubernetes provider 3.6.0. The explicit context `kind-polaris` pointed to https://127.0.0.1:35101, matching the local kind control-plane port. The namespace was absent before apply.
+
+The original deployment uses a separate Ubuntu working directory with local state. Use its existing state for any follow-up plan. Keep the generated provider lockfile in Git and keep credentials, state and saved plans outside Git.
+
+From the repository root in Ubuntu, the following checks passed.
+
+```sh
+export KUBECONFIG="$HOME/.kube/polaris-kind.yaml"
+k() { kubectl --context kind-polaris -n polaris-terraform "$@"; }
+k config view --minify -o jsonpath='{.clusters[0].cluster.server}'
+docker port polaris-control-plane 6443/tcp
+src=$PWD
+cd "${ORIGINAL_TF_DIR:?Set this to the original state directory}"
+cp "$src/terraform/main.tf" .
+terraform fmt -check
+terraform init -input=false
+cp .terraform.lock.hcl "$src/terraform/"
+terraform validate
+terraform plan -input=false -out=review.tfplan
+terraform show -json review.tfplan
+sha256sum review.tfplan
+```
+
+Review of all three planned actions confirmed only creation of namespace `polaris-terraform`, Deployment `polaris` and ClusterIP Service `polaris` inside it. The saved plan checksum and local API address were checked again before apply.
+
+```sh
+kind load docker-image polaris:ci-patched --name polaris
+terraform apply -input=false review.tfplan
+k wait --for=condition=Ready pod -l app=polaris --timeout=90s
+k get pod,deploy,svc -o wide
+k port-forward --address 127.0.0.1 service/polaris 3003:80 &
+pid=$!
+sleep 2
+curl -fsS --max-time 10 -o dashboard.html -w '%{http_code}\n' http://127.0.0.1:3003/dashboard
+grep -o 'Command Center' dashboard.html | head -1
+kill "$pid"
+terraform plan -input=false -detailed-exitcode
+```
+
+Apply added three resources with zero changes and zero destroys. Pod `polaris-79c54948d9-qvl5s` was Running and 1/1 Ready with zero restarts. The Service at 10.96.209.93:80 forwarded to the pod on port 3000. The dashboard returned HTTP 200 with Command Center. The temporary forward was stopped and the deployment remains running. The follow-up plan exited 0 with no differences. Existing host ports 3000–3002 and the original deployment were left alone. No cloud resources were provisioned.
