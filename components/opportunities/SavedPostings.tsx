@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { explicitDeadline, extractQualifications, jobText, skillsIn } from "@/services/opportunities/jobExtraction";
 import { useCareerProfile } from "@/components/profile/useCareerProfile";
 import { ROUTES } from "@/lib/routes";
 import {
@@ -16,6 +17,57 @@ const field = "mt-2 w-full rounded-xl border border-white/20 bg-black/40 px-4 py
 function PostingForm({ original, close }: { original?: Posting; close: () => void }) {
   const router = useRouter();
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const description = useRef<HTMLTextAreaElement>(null);
+  const [fields, setFields] = useState({
+    title: original?.title ?? "", company: original?.company ?? "",
+    description: original?.description ?? "", deadline: original?.deadline ?? "",
+    link: original?.link ?? "", skills: original?.requiredSkills.join(", ") ?? "",
+    required: original?.required ?? "", preferred: original?.preferred ?? "", keywords: original?.keywords ?? "",
+  });
+  function input(name: keyof typeof fields) {
+    return { name, className: field, value: fields[name],
+      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        setFields({ ...fields, [name]: event.target.value });
+        setMessage("");
+      } };
+  }
+  const confirmed = fields.skills.split(",").map(skill => skill.trim().toLowerCase());
+
+  async function importPosting() {
+    if ([fields.company, fields.title, fields.description, fields.skills, fields.deadline, fields.required,
+      fields.preferred, fields.keywords].some(Boolean) && !window.confirm("Replace the current posting fields and clear confirmed skills?")) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/opportunities/import", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: fields.link.trim() }),
+      });
+      const job = await response.json();
+      if (!response.ok) throw new Error(job.error);
+      const text = jobText(job.content);
+      if (!text) throw new Error();
+      setFields({ ...fields, title: job.title, company: job.company, description: text,
+        deadline: explicitDeadline(text, job.deadline), skills: "", ...extractQualifications(text) });
+      setMessage("Imported from Greenhouse. Review the text and confirm required skills before saving.");
+    } catch {
+      setError("Could not read this link. Choose Paste job description, then Extract from text. You can also enter everything manually.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function extractText() {
+    if ((fields.required || fields.preferred || fields.keywords) &&
+        !window.confirm("Replace the qualification and keyword suggestions with a fresh extraction?")) return;
+    setFields({ ...fields, ...extractQualifications(fields.description),
+      deadline: fields.deadline || explicitDeadline(fields.description) });
+    setError("");
+    setMessage("Review the extracted text and confirm any required skills. Check your existing entries too.");
+  }
   return (
     <form className="mt-5 space-y-5 rounded-2xl border border-white/15 p-6" onSubmit={event => {
       event.preventDefault();
@@ -28,23 +80,58 @@ function PostingForm({ original, close }: { original?: Posting; close: () => voi
       }
     }}>
       <h3 className="text-xl font-semibold">{original ? "Edit posting" : "Add posting"}</h3>
+      <fieldset className="min-w-0 space-y-5" disabled={busy}>
+      <label className="block">Posting URL (optional)
+        <input {...input("link")} type="url" placeholder="https://job-boards.greenhouse.io/company/jobs/…" />
+      </label>
+      {!original && <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="button" className={primary} disabled={!fields.link.trim()} onClick={importPosting}>
+            {busy ? "Reading posting…" : "Import from URL"}
+          </button>
+          <button type="button" className="underline" onClick={() => {
+            if (!URL.canParse(fields.link)) setFields({ ...fields, link: "" });
+            description.current?.focus();
+          }}>Paste job description</button>
+        </div>
+        <p className="text-sm text-gray-400">Import supports public Greenhouse board links. For other sites, paste the description below.</p>
+      </div>}
+      {error && <p role="alert" className="text-amber-200">{error}</p>}
+      {message && <p role="status">{message}</p>}
       <div className="grid gap-4 sm:grid-cols-2">
-        <label>Company<input className={field} name="company" required defaultValue={original?.company} /></label>
-        <label>Role<input className={field} name="title" required defaultValue={original?.title} /></label>
+        <label>Company<input {...input("company")} required /></label>
+        <label>Role<input {...input("title")} required /></label>
+        <label>Deadline (optional)<input {...input("deadline")} type="date" /></label>
       </div>
       <label className="block">Job description
-        <textarea className={field} name="description" required rows={9} defaultValue={original?.description} />
+        <textarea {...input("description")} ref={description} required rows={9} />
       </label>
-      <label className="block">Required skills (optional)
-        <input className={field} name="skills" placeholder="Comma-separated skills listed in the posting" defaultValue={original?.requiredSkills.join(", ")} />
-        <span className="text-sm text-gray-400">Matching uses the skills you enter here.</span>
+      <button className="rounded-xl border border-white/20 px-4 py-2" disabled={!fields.description.trim()}
+        type="button" onClick={extractText}>Extract from text</button>
+      <p className="text-sm text-gray-400">Suggestions use headings and known terms. Review the source lines below and move or edit any misclassified text.</p>
+      {(["required", "preferred"] as const).map(group => (
+        <div key={group}>
+          <label>{group === "required" ? "Required qualifications" : "Preferred qualifications"}
+            <textarea {...input(group)} rows={4} />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {skillsIn(fields[group]).map(skill => group === "preferred" ?
+              <span className="text-sm text-gray-300" key={skill}>{skill}</span> :
+              <button key={skill} type="button" className="rounded-lg border border-white/20 px-3 py-2 text-sm disabled:opacity-50"
+                disabled={confirmed.includes(skill.toLowerCase())}
+                onClick={() => setFields({ ...fields, skills: [fields.skills.trim(), skill].filter(Boolean).join(", ") })}>
+                {confirmed.includes(skill.toLowerCase()) ? "Confirmed" : "Confirm"} {skill}
+              </button>)}
+          </div>
+        </div>
+      ))}
+      <label className="block">General keywords<input {...input("keywords")} /></label>
+      <label className="block">Confirmed required skills (optional)
+        <input {...input("skills")} placeholder="Comma-separated skills listed in the posting" />
+        <span className="text-sm text-gray-400">Only skills you confirm or type here count as requirements for matching. Remove any you do not want to use.</span>
       </label>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label>Posting URL (optional)<input className={field} name="link" type="url" defaultValue={original?.link} /></label>
-        <label>Deadline (optional)<input className={field} name="deadline" type="date" defaultValue={original?.deadline} /></label>
-      </div>
-      {error && <p role="alert" className="text-amber-200">{error}</p>}
       <button className={primary}>{original ? "Save changes" : "Save posting"}</button>
+      </fieldset>
       <button type="button" className="ml-5" onClick={close}>Cancel</button>
     </form>
   );
@@ -146,6 +233,9 @@ export function SavedPostings({ id }: { id?: string }) {
             </div>
             <ApplicationTracking posting={item} />
             {item.requiredSkills.length > 0 && <p>Required skills: {item.requiredSkills.join(", ")}</p>}
+            {item.required && <p className="whitespace-pre-wrap"><strong>Required qualifications</strong><br />{item.required}</p>}
+            {item.preferred && <p className="whitespace-pre-wrap"><strong>Preferred qualifications</strong><br />{item.preferred}</p>}
+            {item.keywords && <p>General keywords: {item.keywords}</p>}
             <h4 className="pt-3 font-semibold">Job description</h4>
             <p className="whitespace-pre-wrap text-gray-300">{item.description}</p>
           </>}

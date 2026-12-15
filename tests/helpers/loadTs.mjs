@@ -2,13 +2,14 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-export function moduleLoader(overrides = {}) {
+export function moduleLoader(overrides = {}, modules = {}) {
   const cache = new Map();
   function load(path) {
     if (cache.has(path)) return cache.get(path);
     const context = { exports: {}, process, fetch, AbortSignal, AbortController, Response, Request, TextDecoder, TextEncoder, ReadableStream, Uint8Array, Error, ...overrides };
     cache.set(path, context.exports);
     context.require = (name) => {
+      if (Object.hasOwn(modules, name)) return modules[name];
       if (name === 'server-only') return {};
       if (name.startsWith('@/')) return load(name.slice(2) + '.ts');
       throw new Error(`Unexpected module: ${name}`);

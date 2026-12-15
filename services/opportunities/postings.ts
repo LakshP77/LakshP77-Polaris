@@ -24,6 +24,9 @@ function validTracking(value: Tracking) {
 }
 
 export type Posting = {
+  required?: string;
+  preferred?: string;
+  keywords?: string;
   tracking?: Tracking;
   id: string;
   company: string;
@@ -64,7 +67,8 @@ export function readPostings(raw: string | null): Posting[] | null {
     const items = JSON.parse(raw);
     if (!Array.isArray(items)) return null;
     for (const item of items) {
-      if ((item.tracking !== undefined && !validTracking(item.tracking)) ||
+      if ([item.required, item.preferred, item.keywords].some(value => value !== undefined && typeof value !== "string") ||
+          (item.tracking !== undefined && !validTracking(item.tracking)) ||
           !isPostingId(item.id) || !item.company.trim() || !item.title.trim() ||
           !item.description.trim() || typeof item.link !== "string" || !validLink(item.link) ||
           typeof item.deadline !== "string" || !Array.isArray(item.requiredSkills) ||
@@ -94,6 +98,7 @@ export function savePosting(data: FormData, original?: Posting) {
     ...original,
     id: original?.id ?? "local-" + crypto.randomUUID().replaceAll("-", ""),
     company, title, description, link, deadline: value("deadline"),
+    required: value("required"), preferred: value("preferred"), keywords: value("keywords"),
     requiredSkills: [...skills.values()],
   }, original);
 }
