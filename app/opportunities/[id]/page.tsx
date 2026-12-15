@@ -7,6 +7,7 @@ import {
   getOpportunities,
   getOpportunityById,
   getOpportunityId,
+  isPostingId,
 } from "@/services/opportunities/opportunityService";
 
 export function generateStaticParams() {
@@ -21,7 +22,7 @@ export default async function OpportunityDetailPage(
   const { id } = await props.params;
   const opportunity = getOpportunityById(id);
 
-  if (!opportunity) {
+  if (!opportunity && !isPostingId(id)) {
     notFound();
   }
 
@@ -29,8 +30,7 @@ export default async function OpportunityDetailPage(
     <AppShell activeItem="opportunities">
       <PageHeader
         eyebrow="Career operating system"
-        title="Recommended Opportunities"
-        description="Polaris discovers opportunities from your profile."
+        title={opportunity ? "Recommended Opportunities" : "Saved posting"}
       />
 
       <div className="mt-6">

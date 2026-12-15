@@ -1,6 +1,6 @@
 import { ollamaTailoringProvider, OllamaTailoringError } from "@/services/tailoring/ollamaTailoringProvider";
 import { isTailoringContext } from "@/services/tailoring/tailoringValidation";
-import { getOpportunities } from "@/services/opportunities/opportunityService";
+import { getOpportunities, isPostingId } from "@/services/opportunities/opportunityService";
 
 export const runtime = "nodejs";
 
@@ -21,7 +21,12 @@ export async function POST(request: Request) {
   const isSupportedOpportunity = getOpportunities().some(
     (opportunity) => JSON.stringify(opportunity) === JSON.stringify(context.opportunity),
   );
-  if (!isSupportedOpportunity) {
+  const posting = context.opportunity;
+  const isManualPosting = typeof posting.postingId === "string" && isPostingId(posting.postingId)
+    && typeof posting.description === "string" && posting.description.trim().length > 0
+    && posting.requiredSkills.every(skill => skill.trim().length > 0)
+    && !posting.preferredSkills.length && !posting.interests.length && !posting.targetRoles.length;
+  if (!isSupportedOpportunity && !isManualPosting) {
     return Response.json({ error: "The selected opportunity is not supported." }, { status: 400 });
   }
 

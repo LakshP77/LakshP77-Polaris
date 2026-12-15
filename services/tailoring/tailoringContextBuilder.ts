@@ -14,16 +14,18 @@ function intersects(values: string[], relevantValues: Set<string>): boolean {
 export function buildTailoringContext(
   profile: CareerProfile,
   opportunity: Opportunity,
+  includeAll = false,
 ): TailoringContext {
   const requestedSkills = new Set(
     [...opportunity.requiredSkills, ...opportunity.preferredSkills].map(normalize),
   );
-  const skills = profile.skills.filter((skill) => requestedSkills.has(normalize(skill)));
+  const useFullProfile = includeAll || (opportunity.postingId !== undefined && requestedSkills.size === 0);
+  const skills = profile.skills.filter((skill) => useFullProfile || requestedSkills.has(normalize(skill)));
   const experiences = profile.experiences.filter((experience) =>
-    experience.kind === "leadership" || experience.skills.length === 0 || intersects(experience.skills, requestedSkills),
+    useFullProfile || experience.kind === "leadership" || experience.skills.length === 0 || intersects(experience.skills, requestedSkills),
   );
   const projects = profile.projects.filter((project) =>
-    project.skills.length === 0 || intersects(project.skills, requestedSkills),
+    useFullProfile || project.skills.length === 0 || intersects(project.skills, requestedSkills),
   );
   const opportunityRoles = new Set(opportunity.targetRoles.map(normalize));
   const opportunityInterests = new Set(opportunity.interests.map(normalize));

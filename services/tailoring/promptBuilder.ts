@@ -31,6 +31,7 @@ export function buildTailoringInput(context: TailoringContext): string {
   // useful upstream, but are not employer facts and do not belong in generation.
   const opportunityFacts = {
     company: context.opportunity.company, title: context.opportunity.title,
+    description: context.opportunity.description,
     type: context.opportunity.type, location: context.opportunity.location, link: context.opportunity.link,
     requiredSkills: context.opportunity.requiredSkills, preferredSkills: context.opportunity.preferredSkills,
   };

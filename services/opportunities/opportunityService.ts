@@ -1,6 +1,10 @@
 import { mockOpportunities } from "@/data/mockOpportunities";
 import type { Opportunity } from "@/types/opportunity";
 
+export function isPostingId(id: string) {
+  return /^local-[a-f0-9]{32}$/.test(id);
+}
+
 export function getOpportunities(): Opportunity[] {
   return mockOpportunities;
 }

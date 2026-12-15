@@ -10,6 +10,7 @@ export type EvidenceKind =
   | "targetRole";
 
 export type EvidenceReference = {
+  sourceText?: string;
   kind: EvidenceKind;
   sourceId?: number;
   label: string;
@@ -37,6 +38,7 @@ export type TailoredResumeProject = Project & {
 };
 
 export type TailoredResume = {
+  summary?: string;
   name: string;
   education?: string;
   graduationYear?: number;

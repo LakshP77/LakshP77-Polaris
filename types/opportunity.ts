@@ -1,4 +1,6 @@
 export type Opportunity = {
+  postingId?: string;
+  description?: string;
   title: string;
   company: string;
   type: string;
