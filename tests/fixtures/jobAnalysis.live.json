@@ -1,0 +1,132 @@
+{
+  "oneethos": {
+    "sha256": "13168df13df1337cb9138a4bfaa5f7c529dc7d02e01f42a49f01252682e15e33",
+    "required": [
+      [
+        28,
+        29,
+        30
+      ],
+      [
+        31,
+        32
+      ],
+      [
+        33,
+        34
+      ],
+      [
+        35,
+        36
+      ],
+      [
+        37,
+        38
+      ],
+      [
+        39,
+        40
+      ]
+    ],
+    "preferred": [],
+    "duties": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+    ]
+  },
+  "robinhood": {
+    "sha256": "ee168cc201b3f1aefcc0d7cd6ab31c2e1a3d949101573f622db2500d8e12a42a",
+    "required": [
+      17,
+      18,
+      19,
+      20,
+      21
+    ],
+    "preferred": [],
+    "duties": [
+      13,
+      14,
+      15
+    ]
+  },
+  "pinterest": {
+    "sha256": "709a5c304e40366a8f2273347173d351c11b14e62e48931bd046160736b8af7f",
+    "required": [
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+    ],
+    "preferred": [],
+    "duties": [
+      11,
+      12,
+      13,
+      14,
+      15
+    ]
+  },
+  "mozilla": {
+    "sha256": "a55a4348c54fffdb29f06d0897e813d4d73ba208212d7a64cd2af651eb6f02d9",
+    "required": [
+      "Advanced SQL",
+      "proficiency in data visualization",
+      "experience with statistical analysis",
+      15,
+      16,
+      17
+    ],
+    "preferred": [
+      "Knowledge of Rust/C++",
+      "Strong proficiency with AI tools"
+    ],
+    "duties": [
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  "software": {
+    "source": "Harbor Letters\nSoftware Engineer\nOur editors rely on you to maintain the publishing calendar.\nYou must know Ruby or Kotlin.\nPrior experience with queueing systems would be welcome but is optional.\nWe require clear written communication.",
+    "required": [
+      4,
+      6
+    ],
+    "preferred": [
+      5
+    ],
+    "duties": [
+      3
+    ]
+  },
+  "devops": {
+    "source": "Bay Relay | Platform Operations Engineer\nRemote in Canada\nYour first ninety days\nAutomate failover and publish incident reports.\nTo thrive here\nYou must be comfortable with a cloud provider such as DigitalOcean, Linode or Vultr.\nAvailability for rotating night shifts is mandatory.\nA networking certificate is a bonus.",
+    "required": [
+      6
+    ],
+    "preferred": [
+      8
+    ],
+    "duties": [
+      4
+    ]
+  }
+}
