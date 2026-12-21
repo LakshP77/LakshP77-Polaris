@@ -25,6 +25,7 @@ function PostingForm({ original, close }: { original?: Posting; close: () => voi
     description: original?.description ?? "", deadline: original?.deadline ?? "",
     link: original?.link ?? "", skills: original?.requiredSkills.join(", ") ?? "",
     required: original?.required ?? "", preferred: original?.preferred ?? "", keywords: original?.keywords ?? "",
+    eligibility: original?.eligibility ?? "",
   });
   function input(name: keyof typeof fields) {
     return { name, className: field, value: fields[name],
@@ -37,7 +38,7 @@ function PostingForm({ original, close }: { original?: Posting; close: () => voi
 
   async function importPosting() {
     if ([fields.company, fields.title, fields.description, fields.skills, fields.deadline, fields.required,
-      fields.preferred, fields.keywords].some(Boolean) && !window.confirm("Replace the current posting fields and clear confirmed skills?")) return;
+      fields.preferred, fields.eligibility, fields.keywords].some(Boolean) && !window.confirm("Replace the current posting fields and clear confirmed skills?")) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -61,8 +62,8 @@ function PostingForm({ original, close }: { original?: Posting; close: () => voi
   }
 
   function extractText() {
-    if ((fields.required || fields.preferred || fields.keywords) &&
-        !window.confirm("Replace the qualification and keyword suggestions with a fresh extraction?")) return;
+    if ((fields.required || fields.preferred || fields.eligibility || fields.keywords) &&
+        !window.confirm("Replace the qualifications, eligibility and keywords with a fresh extraction?")) return;
     setFields({ ...fields, ...extractQualifications(fields.description),
       deadline: fields.deadline || explicitDeadline(fields.description) });
     setError("");
@@ -125,6 +126,10 @@ function PostingForm({ original, close }: { original?: Posting; close: () => voi
           </div>
         </div>
       ))}
+      <label className="block">Eligibility and work conditions
+        <textarea {...input("eligibility")} rows={3} />
+        <span className="text-sm text-gray-400">For review only. These conditions do not count toward your match score.</span>
+      </label>
       <label className="block">General keywords<input {...input("keywords")} /></label>
       <label className="block">Confirmed required skills (optional)
         <input {...input("skills")} placeholder="Comma-separated skills listed in the posting" />
@@ -235,6 +240,7 @@ export function SavedPostings({ id }: { id?: string }) {
             {item.requiredSkills.length > 0 && <p>Required skills: {item.requiredSkills.join(", ")}</p>}
             {item.required && <p className="whitespace-pre-wrap"><strong>Required qualifications</strong><br />{item.required}</p>}
             {item.preferred && <p className="whitespace-pre-wrap"><strong>Preferred qualifications</strong><br />{item.preferred}</p>}
+            {item.eligibility && <p className="whitespace-pre-wrap"><strong>Eligibility and work conditions</strong><br />{item.eligibility}</p>}
             {item.keywords && <p>General keywords: {item.keywords}</p>}
             <h4 className="pt-3 font-semibold">Job description</h4>
             <p className="whitespace-pre-wrap text-gray-300">{item.description}</p>
