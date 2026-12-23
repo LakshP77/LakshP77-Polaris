@@ -126,6 +126,14 @@ function restoreProfile(): CareerProfile | undefined {
 }
 
 /** Subscribes React consumers and restores persisted state on client mount. */
+function onProfileStorage(event: StorageEvent) {
+  if (event.key !== null && event.key !== PROFILE_STORAGE_KEY) return;
+  hydrated = false;
+  currentProfile = undefined;
+  restoreProfile();
+  profileListeners.forEach(subscriber => subscriber());
+}
+
 export function subscribeToProfile(listener: () => void): () => void {
   profileListeners.add(listener);
   const previousProfile = currentProfile;
@@ -136,7 +144,12 @@ export function subscribeToProfile(listener: () => void): () => void {
     profileListeners.forEach((subscriber) => subscriber());
   }
 
-  return () => profileListeners.delete(listener);
+  if (profileListeners.size === 1 && canUseStorage()) window.addEventListener?.("storage", onProfileStorage);
+
+  return () => {
+    profileListeners.delete(listener);
+    if (!profileListeners.size && canUseStorage()) window.removeEventListener?.("storage", onProfileStorage);
+  };
 }
 
 function hasBlankItem(items: string[]): boolean {

@@ -2,6 +2,8 @@ import { isPostingId } from "@/services/opportunities/opportunityService";
 import { getMatchedOpportunities } from "@/services/opportunities/matchingService";
 import type { CareerProfile } from "@/types/profile";
 import type { Opportunity } from "@/types/opportunity";
+import type { JobAnalysis } from "@/types/jobAnalysis";
+import { isJobAnalysis } from "@/services/opportunities/jobAnalysisValidation";
 
 export const applicationStatuses = [
   "Saved", "In progress", "Submitted", "Interviewing", "Offer", "Rejected", "Withdrawn",
@@ -24,6 +26,8 @@ function validTracking(value: Tracking) {
 }
 
 export type Posting = {
+  analysis?: JobAnalysis;
+  originalDescription?: string;
   required?: string;
   preferred?: string;
   eligibility?: string;
@@ -68,7 +72,8 @@ export function readPostings(raw: string | null): Posting[] | null {
     const items = JSON.parse(raw);
     if (!Array.isArray(items)) return null;
     for (const item of items) {
-      if ([item.required, item.preferred, item.eligibility, item.keywords].some(value => value !== undefined && typeof value !== "string") ||
+      if ((item.analysis !== undefined && (!isJobAnalysis(item.analysis) || item.analysis.postingId !== item.id)) ||
+          [item.required, item.preferred, item.eligibility, item.keywords, item.originalDescription].some(value => value !== undefined && typeof value !== "string") ||
           (item.tracking !== undefined && !validTracking(item.tracking)) ||
           !isPostingId(item.id) || !item.company.trim() || !item.title.trim() ||
           !item.description.trim() || typeof item.link !== "string" || !validLink(item.link) ||
@@ -81,13 +86,13 @@ export function readPostings(raw: string | null): Posting[] | null {
   }
 }
 
-export function savePosting(data: FormData, original?: Posting) {
+export function savePosting(data: FormData, original?: Posting, analysis?: JobAnalysis) {
   const value = (field: string) => String(data.get(field) ?? "").trim();
   const company = value("company");
   const title = value("title");
-  const description = value("description");
+  const description = String(data.get("description") ?? "");
   const link = value("link");
-  if (!company || !title || !description) throw new Error("Enter a company, role and job description.");
+  if (!company || !title || !description.trim()) throw new Error("Enter a company, role and job description.");
   if (!validLink(link)) throw new Error("Enter an http:// or https:// posting URL.");
 
   const skills = new Map<string, string>();
@@ -95,9 +100,17 @@ export function savePosting(data: FormData, original?: Posting) {
     const skill = entry.trim();
     if (skill && !skills.has(skill.toLowerCase())) skills.set(skill.toLowerCase(), skill);
   }
+  const id = original?.id ?? "local-" + crypto.randomUUID().replaceAll("-", "");
+  if (analysis && (!isJobAnalysis(analysis) || (analysis.postingId && analysis.postingId !== id))) {
+    throw new Error("Check your qualification edits before saving.");
+  }
   return writePosting({
     ...original,
-    id: original?.id ?? "local-" + crypto.randomUUID().replaceAll("-", ""),
+    id,
+    ...(analysis && {
+      analysis: { ...analysis, postingId: id },
+      originalDescription: original?.originalDescription ?? original?.description ?? String(data.get("originalDescription") || description),
+    }),
     company, title, description, link, deadline: value("deadline"),
     required: value("required"), preferred: value("preferred"), keywords: value("keywords"),
     eligibility: value("eligibility"),

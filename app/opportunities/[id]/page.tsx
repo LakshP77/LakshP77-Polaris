@@ -27,11 +27,11 @@ export default async function OpportunityDetailPage(
   }
 
   return (
-    <AppShell activeItem="opportunities">
-      <PageHeader
+    <AppShell activeItem="opportunities" contentClassName="flex-1 min-w-0 p-4 md:p-8">
+      {opportunity && <PageHeader
         eyebrow="Career operating system"
-        title={opportunity ? "Recommended Opportunities" : "Saved posting"}
-      />
+        title="Recommended Opportunities"
+      />}
 
       <div className="mt-6">
         <OpportunityDetailClient id={id} />

@@ -6,25 +6,17 @@ The [isolated deployment walkthrough](docs/infrastructure.md#isolated-deployment
 
 [Polaris CI run #1](https://github.com/LakshP77/LakshP77-Polaris/actions/runs/49184798006) passed installation, automated tests, lint, TypeScript and the production build on Linux at `0267480`.
 
-## Getting Started
+## Personal development
 
-First, run the development server:
+Use Node 24 and npm in the repository root. Run `npm ci` on first setup or when the lockfile changes, then start the working checkout with:
 
-```bash
+```sh
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [Polaris Opportunities](http://localhost:3000/opportunities). Always use the same browser profile and the exact origin `http://localhost:3000`. Profiles, postings, drafts and tracking are local to that origin. Other hostnames and ports have separate storage. Nothing is migrated. Stop the development session with Ctrl+C before restarting. If port 3000 is occupied, identify its owner before stopping anything. The command exits instead of switching ports.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Reserve 3050–3059 for automated tests in isolated browser contexts with synthetic data. Run test builds from a separate checkout, for example `npm run build` then `npm start -- --hostname 127.0.0.1 --port 3055` on an unused test port. Docker, kind and Terraform deployments have separate lifecycles and ports. See the infrastructure walkthrough above.
 
 ## Learn More
 

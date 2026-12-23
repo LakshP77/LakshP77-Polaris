@@ -57,6 +57,7 @@ export async function POST(request: Request) {
     return Response.json({
       company: typeof job.company_name === "string" ? job.company_name : "",
       title: typeof job.title === "string" ? job.title : "",
+      location: typeof job.location?.name === "string" ? job.location.name : "",
       content: job.content,
       deadline: typeof job.application_deadline === "string" ? job.application_deadline : "",
     });

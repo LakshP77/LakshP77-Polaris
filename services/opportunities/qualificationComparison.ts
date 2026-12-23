@@ -97,8 +97,19 @@ function highlights(findings: Finding[]) {
 // evidence spans must never silently affect a coverage denominator.
 export function compareQualifications(analysis: JobAnalysis, profile?: EvidenceProfile) {
   if (!isJobAnalysis(analysis)) throw new TypeError("Invalid job analysis or review state.");
-  const confirmed = analysis.qualifications.filter(item => item.review === "confirmed");
-  const evaluated = confirmed.map(qualification => ({ qualification, ...assess(qualification.value, profile) }));
+  return compareSubset(analysis, "confirmed", profile);
+}
+
+// A separate read-only projection. Never synthesize confirmation or write
+// provisional findings into the posting, tailoring inputs or saved profile.
+export function previewQualifications(analysis: JobAnalysis, profile?: EvidenceProfile) {
+  if (!isJobAnalysis(analysis)) throw new TypeError("Invalid job analysis or review state.");
+  return compareSubset(analysis, "unreviewed", profile);
+}
+
+function compareSubset(analysis: JobAnalysis, state: "confirmed" | "unreviewed", profile?: EvidenceProfile) {
+  const selected = analysis.qualifications.filter(item => item.review === state);
+  const evaluated = selected.map(qualification => ({ qualification, ...assess(qualification.value, profile) }));
   const conditions = evaluated.filter(item => item.status === "notApplicable");
   const findings = evaluated.filter(item => item.status !== "notApplicable");
   const byStatus = (status: Support) => findings.filter(item => item.status === status);

@@ -1,7 +1,6 @@
 "use client";
 
 import { AppShell } from "@/components/layout/AppShell";
-import { PageHeader } from "@/components/layout/PageHeader";
 import { OpportunityList } from "@/components/opportunities/OpportunityList";
 import { SavedPostings } from "@/components/opportunities/SavedPostings";
 import { useCareerProfile } from "@/components/profile/useCareerProfile";
@@ -16,18 +15,15 @@ export default function OpportunitiesPage() {
     : [];
 
   return (
-    <AppShell activeItem="opportunities">
-      <PageHeader
-        eyebrow="Career operating system"
-        title="Opportunities"
-        description="Postings are saved in this browser."
-      />
-
-      <div className="mt-7"><SavedPostings /></div>
-      {profile && <>
-        <h3 className="mt-10 text-xl font-semibold">Recommended Opportunities</h3>
-        <OpportunityList opportunities={opportunities} />
-      </>}
+    <AppShell activeItem="opportunities" contentClassName="flex-1 min-w-0 p-4 md:p-8">
+      <SavedPostings>
+        {profile && (
+          <details className="panel">
+            <summary>Sample opportunities · Legacy skill scores</summary>
+            <OpportunityList opportunities={opportunities} />
+          </details>
+        )}
+      </SavedPostings>
     </AppShell>
   );
 }
